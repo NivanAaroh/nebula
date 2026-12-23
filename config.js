@@ -1,5 +1,5 @@
 window.NEBULA = {
   url: '',
   key: '',
-  googleClientId: '439141825250-6lilmt3dldijbk5najshbs2t5telg47s.apps.googleusercontent.com'
+  googleClientId: '349617875934-4f63d33r8cgsch1g633hekq324vkuskp.apps.googleusercontent.com'
 }; // Supabase project URL and anon (public) key. Never the service_role key.
