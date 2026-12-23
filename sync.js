@@ -1,0 +1,15 @@
+(async()=>{const c=window.NEBULA||{};
+window.auth=()=>alert('Cloud sync is not set up. See README.md.');
+if(!c.url||!c.key)return;
+try{const{createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+const db=createClient(c.url,c.key),{data:{session}}=await db.auth.getSession(),u=session?.user;
+window.auth=async()=>{if(u){await db.auth.signOut();localStorage.removeItem('neb_uid');location.reload()}else await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}})};
+if(!u)return;
+const up=async()=>{const{error}=await db.from('nebula').upsert({user_id:u.id,data:S});if(error)console.warn(error.message)};
+const pull=async()=>{const{data,error}=await db.from('nebula').select('data').maybeSingle();if(error)return;
+ const first=localStorage.neb_uid!==u.id;
+ if(data&&(first||data.data.t>S.t)){Object.assign(S,data.data);localStorage.neb=JSON.stringify(S);render();weather()}else if(!data||data.data.t<S.t)await up();
+ localStorage.neb_uid=u.id;
+ let h;window.push=()=>{clearTimeout(h);h=setTimeout(up,1000)}};
+await pull();addEventListener('focus',pull);addEventListener('online',pull);
+}catch(e){console.warn('Sync unavailable',e)}})();

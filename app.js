@@ -1,0 +1,111 @@
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const safe=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
+const open_=u=>location.assign(safe(u));
+const P=`g|Google|https://www.google.com/search?q=%s
+yt|YouTube|https://www.youtube.com/results?search_query=%s
+gh|GitHub|https://github.com/search?q=%s
+ai|ChatGPT|https://chatgpt.com/?q=%s
+gem|Gemini|https://gemini.google.com/app
+cla|Claude|https://claude.ai/new?q=%s
+p|Perplexity|https://www.perplexity.ai/search?q=%s
+news|News|https://news.google.com/search?q=%s
+maps|Maps|https://www.google.com/maps/search/%s
+gmail|Gmail|https://mail.google.com/mail/u/0/#search/%s
+cal|Calendar|https://calendar.google.com/calendar/u/0/r/search?q=%s`;
+const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.google.com,Perplexity=perplexity.ai',Development:'GitHub=github.com,GitLab=gitlab.com,Stack Overflow=stackoverflow.com,LeetCode=leetcode.com,MDN=developer.mozilla.org',Google:'Gmail=mail.google.com,Drive=drive.google.com,Docs=docs.google.com,Sheets=sheets.google.com,Calendar=calendar.google.com,Meet=meet.google.com,Maps=maps.google.com',Career:'LinkedIn=linkedin.com,Naukri=naukri.com,Indeed=indeed.com',Learning:'Coursera=coursera.org,NPTEL=nptel.ac.in,Khan Academy=khanacademy.org',News:'Google News=news.google.com,Hacker News=news.ycombinator.com',Entertainment:'YouTube=youtube.com,Netflix=netflix.com',Utilities:'Speed Test=fast.com'}).flatMap(([c,l])=>l.split(',').map(x=>c+'|'+x.replace('=','|https://'))).join('\n');
+const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites and recent',system:'System'};
+const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],recent:[],tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
+let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
+const L=()=>S[innerWidth<=650?'m':'d'];
+function save(){S.t=Date.now();try{localStorage.neb=JSON.stringify(S)}catch{}window.push?.()}
+const rows=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.length>2&&r[2]);
+const apps=()=>rows(S.apps).map(([c,n,u])=>({c,n,u}));
+function launch(u){S.recent=[u,...S.recent.filter(x=>x!==u)].slice(0,6);save();open_(u)}
+function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(1));
+ const P=rows(S.providers),[k,...rest]=v.split(' ');let p=P.find(x=>x[0]===k),q=rest.join(' ');
+ if(!p||!q){if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v))return open_(v);p=P.find(x=>x[0]===S.def)||P[0];q=v}
+ if(S.keep){S.history=[v,...S.history.filter(x=>x!==v)].slice(0,30);save()}
+ open_(p[2].replace('%s',()=>encodeURIComponent(q)))}
+const link=a=>`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}"><i>${esc(a.n[0])}</i>${esc(a.n)}<button class="fav" data-f="${esc(a.u)}" aria-label="Toggle favorite">${S.fav.includes(a.u)?'★':'☆'}</button></a>`;
+function side(){const g={};apps().forEach(a=>(g[a.c]??=[]).push(a));
+ $('#side').innerHTML=Object.entries(g).map(([c,l])=>`<details name="cat"><summary title="${esc(c)}"><i>${esc(c.slice(0,2))}</i> ${esc(c)}</summary>${l.map(link).join('')}</details>`).join('')}
+let wx='Set a city to see the forecast.',timer={left:0,end:0,brk:false};
+const body={
+ clock:()=>`<p class="big" id="time"></p><div id="date"></div>`,
+ weather:()=>`<input class="full" data-k="city" value="${esc(S.city)}" placeholder="City, then Enter" aria-label="City"><p>${wx}</p>`,
+ tasks:()=>`<form id="add"><input name="x" placeholder="New task" required> <input type="date" name="due" aria-label="Due date"> <select name="pr" aria-label="Priority"><option>Normal</option><option>High</option></select> <button>Add task</button></form><ul>${S.tasks.map((t,i)=>`<li><input type="checkbox" data-c="${i}" ${t.done?'checked':''} aria-label="Done"><span class="${t.done?'done':''}">${t.pr==='High'?'❗ ':''}${esc(t.x)} <small>${esc(t.due)}</small></span><button data-e="${i}">Edit</button><button data-x="${i}" aria-label="Delete">×</button></li>`).join('')||'<li>No tasks yet.</li>'}</ul>`,
+ notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
+ focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
+ links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean).map(x=>`<li><a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${esc(x.n)}</a></li>`).join('');return `<ul>${f(S.fav)||'<li>Star an app to pin it here.</li>'}</ul>Recent<ul>${f(S.recent)}</ul>`},
+ system:()=>`<p>${navigator.onLine?'Online':'Offline'}</p><p id="bat">Battery not reported by this browser.</p>`};
+function render(){const r=document.documentElement,st=r.style;
+ r.className=(S.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':''))+(S.still?' still':'');
+ document.body.className=(S.still?'still ':'')+(S.navtop?'navtop':'');
+ st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
+ document.body.style.backgroundImage=S.bg?`url("${encodeURI(S.bg)}")`:'';
+ $('#hist').innerHTML=S.history.map(h=>`<option value="${esc(h)}">`).join('');
+ side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}" data-id="${w.id}"><h2 draggable="true">${W[w.id]}<span><button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
+ tick();navigator.getBattery?.().then(b=>{const e=$('#bat');if(e)e.textContent=`Battery ${Math.round(b.level*100)}%${b.charging?', charging':''}`})}
+function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e)e.textContent=v};
+ set('#hello',n.getHours()<12?'Good morning':n.getHours()<18?'Good afternoon':'Good evening');
+ set('#time',n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:S.h12}));set('#date',n.toLocaleDateString([],{dateStyle:'full'}));
+ let s=timer.end?Math.ceil((timer.end-Date.now())/1000):timer.left||(timer.brk?S.brk:S.work)*60;
+ if(timer.end&&s<=0){timer={left:0,end:0,brk:!timer.brk};s=(timer.brk?S.brk:S.work)*60;alert(timer.brk?'Focus session done. Take a break.':'Break over.')}
+ set('#pomo',`${timer.brk?'Break ':''}${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);timer.shown=s}
+const go=()=>{timer.end?(timer.left=timer.shown,timer.end=0):timer.end=Date.now()+timer.shown*1000;tick()};
+async function weather(){if(!S.city)return;try{
+ const g=(await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(S.city))).json()).results[0];
+ const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`)).json();
+ const c=d.current.weather_code,k=c<1?'Clear':c<4?'Cloudy':c<50?'Fog':c<70||c>79&&c<83?'Rain':c<87?'Snow':'Storm';
+ wx=`${esc(g.name)}: ${d.current.temperature_2m}°C, ${k}<br>`+d.daily.time.map((t,i)=>`${t.slice(5)}: ${d.daily.temperature_2m_min[i]}° to ${d.daily.temperature_2m_max[i]}°`).join('<br>')}catch{wx='Weather unavailable. Check the city name and your connection.'}render()}
+const cmds=()=>[...apps().map(a=>['Open '+a.n,()=>launch(a.u)]),...rows(S.providers).map(p=>['Search '+p[1],()=>{$('#q').value=p[0]+' ';$('#q').focus()}]),...L().map(w=>['Toggle widget: '+W[w.id],()=>{w.on=!w.on;save();render()}]),['Change theme',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()}],['Open settings',settings],['Start or pause Pomodoro',go],['Add a task',()=>$('#add input')?.focus()]];
+let hits=[],sel=0;
+const fuzzy=(q,s)=>{let i=0;for(const c of s.toLowerCase())if(c===q[i])i++;return i===q.length};
+function list(){const q=$('#pq').value.toLowerCase().replace(/ /g,'');hits=cmds().filter(c=>fuzzy(q,c[0].replace(/ /g,''))).slice(0,9);sel=Math.max(0,Math.min(sel,hits.length-1));$('#pl').innerHTML=hits.map((c,i)=>`<li><button data-i="${i}" class="${i===sel?'on':''}">${esc(c[0])}</button></li>`).join('')||'<li>No matching command.</li>'}
+function palette(q=''){$('#pal').showModal();$('#pq').value=q;sel=0;list()}
+const run=i=>{$('#pal').close();hits[i]?.[1]()};
+function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="${t}" data-s="${k}" ${t==='checkbox'?(S[k]?'checked':''):`value="${esc(S[k])}"`} ${x}></label>`;
+ d.innerHTML=`<h2>Settings</h2><button id="close">Close</button> <button id="auth">Sign in or out with Google</button>
+ <label>Theme <select data-s="theme">${[['','System'],['dark','Dark'],['light','Light']].map(([v,n])=>`<option value="${v}" ${S.theme===v?'selected':''}>${n}</option>`).join('')}</select></label>
+ ${f('accent','Accent','color')}${f('bg','Background image URL','url')}${f('op','Panel opacity','range','max="40"')}${f('blur','Blur','range','max="40"')}${f('radius','Corner radius','range','max="32"')}${f('gap','Spacing','range','max="32"')}${f('scale','UI scale','range','min="80" max="130"')}
+ ${f('still','Reduce motion','checkbox')}${f('h12','12-hour clock','checkbox')}${f('navtop','Phone navigation at top','checkbox')}${f('keep','Keep search history','checkbox')}${f('work','Work minutes','number','min="1"')}${f('brk','Break minutes','number','min="1"')}${f('key','Command key (with Ctrl)','text','maxlength="1"')}${f('def','Default search prefix','text')}
+ <label>Apps, one per line: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
+ <label>Search providers: prefix|Name|URL with %s<textarea rows="6" data-s="providers">${esc(S.providers)}</textarea></label>
+ <p>Widgets on this device</p>${L().map(w=>`<label><input type="checkbox" data-w="${w.id}" ${w.on?'checked':''}> ${W[w.id]}</label>`).join('')}
+ <button id="exp">Export</button> <button id="clr">Clear history</button> <button id="rst">Reset this device</button> <label>Import <input type="file" id="imp" accept=".json"></label>`;d.open||d.showModal()}
+document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=>x.id===t.closest('.w')?.dataset.id),a=t.closest('a[data-u]');
+ if(d.f){e.preventDefault();S.fav=S.fav.includes(d.f)?S.fav.filter(x=>x!==d.f):[...S.fav,d.f]}
+ else if(a){e.preventDefault();return launch(a.dataset.u)}
+ else if(d.mv){const l=L(),i=l.indexOf(w),j=i+ +d.mv;if(l[j])[l[i],l[j]]=[l[j],l[i]]}
+ else if('sz'in d)w.s=w.s===1?2:w.s===2?4:1;
+ else if(d.x)S.tasks.splice(d.x,1);
+ else if(d.e){const v=prompt('Edit task',S.tasks[d.e].x);if(!v)return;S.tasks[d.e].x=v}
+ else if(d.i)return run(d.i);
+ else if(t.id==='bPal')return palette();else if(t.id==='bSet')return settings();else if(t.id==='close')return $('#set').close();
+ else if(t.id==='bFull')return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+ else if(t.id==='go')return go();else if(t.id==='rs'){timer={left:0,end:0,brk:false};return tick()}
+ else if(t.id==='auth')return window.auth?.();
+ else if(t.id==='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='nebula.json';return l.click()}
+ else if(t.id==='clr'){S.history=[];S.recent=[]}
+ else if(t.id==='rst'){if(!confirm('Reset all settings and data on this device?'))return;localStorage.removeItem('neb');localStorage.removeItem('neb_uid');return location.reload()}
+ else return;
+ save();render()});
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+ if(d.s)S[d.s]=t.type==='checkbox'?t.checked:['range','number'].includes(t.type)?+t.value:t.value;
+ else if(d.w)L().find(x=>x.id===d.w).on=t.checked;else if(d.c)S.tasks[d.c].done=t.checked;
+ else if(d.k==='city'){S.city=t.value;save();return weather()}
+ else if(t.id==='imp'){try{const j=JSON.parse(await t.files[0].text());for(const k in DEF)if(typeof j[k]===typeof DEF[k])S[k]=j[k]}catch{return alert('That file is not a Nebula export.')}}
+ else return;
+ save();render()});
+document.addEventListener('input',e=>{if(e.target.dataset.k==='notes'){S.notes=e.target.value;save()}if(e.target.id==='pq'){sel=0;list()}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='search')search($('#q').value);else{S.tasks.push({...Object.fromEntries(new FormData(e.target)),done:false});save();render()}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===S.key){e.preventDefault();return palette()}
+ if(e.target.id==='q'&&e.key==='!'&&!e.target.value){e.preventDefault();return palette()}
+ if(e.target.id==='pq'){if(e.key==='Enter'){e.preventDefault();run(sel)}if(e.key.startsWith('Arrow')){e.preventDefault();sel+=e.key==='ArrowDown'?1:-1;list()}}});
+let drag;document.addEventListener('dragstart',e=>drag=e.target.closest?.('.w')?.dataset.id);
+document.addEventListener('dragover',e=>drag&&e.preventDefault());
+document.addEventListener('drop',e=>{const to=e.target.closest('.w')?.dataset.id,l=L();if(!drag||!to)return;e.preventDefault();const[x]=l.splice(l.findIndex(w=>w.id===drag),1);l.splice(l.findIndex(w=>w.id===to)+(to===drag?0:0),0,x);drag=null;save();render()});
+render();weather();setInterval(tick,1000);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
