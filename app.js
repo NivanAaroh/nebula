@@ -30,7 +30,8 @@ function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(
  open_(p[2].replace('%s',()=>encodeURIComponent(q)))}
 const link=a=>`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}"><i>${esc(a.n[0])}</i>${esc(a.n)}<button class="fav" data-f="${esc(a.u)}" aria-label="Toggle favorite">${S.fav.includes(a.u)?'★':'☆'}</button></a>`;
 function side(){const g={};apps().forEach(a=>(g[a.c]??=[]).push(a));
- $('#side').innerHTML=Object.entries(g).map(([c,l])=>`<details name="cat"><summary title="${esc(c)}"><i>${esc(c.slice(0,2))}</i> ${esc(c)}</summary>${l.map(link).join('')}</details>`).join('')}
+ const cat=$('#side details[open] summary')?.title;
+ $('#side').innerHTML=`<button id="navT" aria-label="Navigation" aria-expanded="${$('#side').classList.contains('open')}"></button><div id="navL">`+Object.entries(g).map(([c,l])=>`<details name="cat" ${c===cat?'open':''}><summary title="${esc(c)}"><i>${esc(c.slice(0,2))}</i> ${esc(c)}</summary>${l.map(link).join('')}</details>`).join('')+'</div>'}
 let wx='Set a city to see the forecast.',timer={left:0,end:0,brk:false};
 const body={
  clock:()=>`<p class="big" id="time"></p><div id="date"></div>`,
@@ -109,3 +110,12 @@ document.addEventListener('dragover',e=>drag&&e.preventDefault());
 document.addEventListener('drop',e=>{const to=e.target.closest('.w')?.dataset.id,l=L();if(!drag||!to)return;e.preventDefault();const[x]=l.splice(l.findIndex(w=>w.id===drag),1);l.splice(l.findIndex(w=>w.id===to)+(to===drag?0:0),0,x);drag=null;save();render()});
 render();weather();setInterval(tick,1000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+let navTimer;
+function nav(open){const s=$('#side');s.classList.toggle('open',open);$('#navT')?.setAttribute('aria-expanded',open);clearTimeout(navTimer);
+ if(open)navTimer=setTimeout(()=>nav(false),6000);else if(s.contains(document.activeElement))document.activeElement.blur()}
+const isOpen=()=>$('#side').classList.contains('open');
+document.addEventListener('click',e=>{if(e.target.id==='navT')nav(!isOpen());else if(!e.target.closest('#side')||e.target.closest('a[data-u]')&&!e.target.dataset.f)nav(false);else if(isOpen())nav(true)},true);
+for(const ev of['pointermove','touchstart','keydown','wheel'])$('#side').addEventListener(ev,()=>isOpen()&&nav(true),{passive:true});
+$('#side').addEventListener('scroll',()=>isOpen()&&nav(true),{passive:true});
+$('#side').addEventListener('pointerleave',e=>e.pointerType==='mouse'&&nav(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')nav(false)});
