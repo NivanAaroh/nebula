@@ -1,19 +1,44 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nebula</title><meta name="theme-color" content="#0c1030">
+<title>Nebula</title>
+<meta name="theme-color" content="#0c1030">
 <link rel="icon" href="favicon/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16x16.png">
 <link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"></head>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
 <body>
 <nav id="side" aria-label="Apps"></nav>
 <main>
- <header><h1 id="hello"></h1><div><button id="bPal">Commands</button> <button id="bSet">Settings</button> <button id="bFull">Full screen</button></div></header>
- <form id="search" role="search"><input id="q" list="hist" autocomplete="off" aria-label="Search" placeholder="Search, or try yt, gh, cla, maps. Type ! for commands"><button>Search</button><datalist id="hist"></datalist></form>
- <section id="grid"></section>
+  <header>
+    <h1 id="hello"></h1>
+    <div>
+      <button id="bPal">Commands</button>
+      <button id="bSet">Settings</button>
+      <button id="bFull">Full screen</button>
+    </div>
+  </header>
+  <form id="search" role="search">
+    <input id="q" list="hist" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Search, or try yt, gh, cla, maps. Type ! for commands">
+    <button>Search</button>
+    <datalist id="hist"></datalist>
+  </form>
+  <section id="grid"></section>
 </main>
-<dialog id="pal"><input id="pq" aria-label="Command" placeholder="Type a command"><ul id="pl"></ul></dialog>
+<dialog id="pal">
+  <input id="pq" aria-label="Command" placeholder="Type a command">
+  <ul id="pl"></ul>
+</dialog>
 <dialog id="set"></dialog>
-<script src="config.js"></script><script src="app.js"></script><script src="sync.js"></script>
-</body></html>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="sync.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="google.js"></script>
+</body>
+</html>

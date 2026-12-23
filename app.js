@@ -14,7 +14,7 @@ maps|Maps|https://www.google.com/maps/search/%s
 gmail|Gmail|https://mail.google.com/mail/u/0/#search/%s
 cal|Calendar|https://calendar.google.com/calendar/u/0/r/search?q=%s`;
 const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.google.com,Perplexity=perplexity.ai',Development:'GitHub=github.com,GitLab=gitlab.com,Stack Overflow=stackoverflow.com,LeetCode=leetcode.com,MDN=developer.mozilla.org',Google:'Gmail=mail.google.com,Drive=drive.google.com,Docs=docs.google.com,Sheets=sheets.google.com,Calendar=calendar.google.com,Meet=meet.google.com,Maps=maps.google.com',Career:'LinkedIn=linkedin.com,Naukri=naukri.com,Indeed=indeed.com',Learning:'Coursera=coursera.org,NPTEL=nptel.ac.in,Khan Academy=khanacademy.org',News:'Google News=news.google.com,Hacker News=news.ycombinator.com',Entertainment:'YouTube=youtube.com,Netflix=netflix.com',Utilities:'Speed Test=fast.com'}).flatMap(([c,l])=>l.split(',').map(x=>c+'|'+x.replace('=','|https://'))).join('\n');
-const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites and recent',system:'System'};
+const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites and recent',system:'System',google:'Google today'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
 const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],recent:[],tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
@@ -27,7 +27,7 @@ const rows=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.le
 const apps=()=>rows(S.apps).map(([c,n,u])=>({c,n,u}));
 function launch(u){S.recent=[u,...S.recent.filter(x=>x!==u)].slice(0,6);save();open_(u)}
 function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(1));
- const P=rows(S.providers),[k,...rest]=v.split(' ');let p=P.find(x=>x[0]===k),q=rest.join(' ');
+ const P=rows(S.providers),[k,...rest]=v.split(' ');let p=P.find(x=>x[0].toLowerCase()===k.toLowerCase()),q=rest.join(' ');
  if(!p||!q){if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v))return open_(v);p=P.find(x=>x[0]===S.def)||P[0];q=v}
  if(S.keep){S.history=[v,...S.history.filter(x=>x!==v)].slice(0,30);save()}
  open_(p[2].replace('%s',()=>encodeURIComponent(q)))}
@@ -42,18 +42,20 @@ const body={
  tasks:()=>`<form id="add"><input name="x" placeholder="New task" required> <input type="date" name="due" aria-label="Due date"> <select name="pr" aria-label="Priority"><option>Normal</option><option>High</option></select> <button>Add task</button></form><ul>${S.tasks.map((t,i)=>`<li><input type="checkbox" data-c="${i}" ${t.done?'checked':''} aria-label="Done"><span class="${t.done?'done':''}">${t.pr==='High'?'❗ ':''}${esc(t.x)} <small>${esc(t.due)}</small></span><button data-e="${i}">Edit</button><button data-x="${i}" aria-label="Delete">×</button></li>`).join('')||'<li>No tasks yet.</li>'}</ul>`,
  notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
  focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
- links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean).map(x=>`<li><a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${esc(x.n)}</a></li>`).join('');return `<ul>${f(S.fav)||'<li>Star an app to pin it here.</li>'}</ul>Recent<ul>${f(S.recent)}</ul>`},
+ google:()=>window.gview?.()||'Loading.',
+ links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean);return `<div class="tiles">${f(S.fav).map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}"><i>${esc(x.n[0])}</i>${esc(x.n)}</a>`).join('')||'Star an app to pin it here.'}</div><p>Recent</p><ul>${f(S.recent).slice(0,3).map(x=>`<li><a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${esc(x.n)}</a></li>`).join('')}</ul>`},
  system:()=>`<p>${navigator.onLine?'Online':'Offline'}</p><p id="bat">Battery not reported by this browser.</p>`};
-function render(){const r=document.documentElement,st=r.style;
+function render(){for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.id===id))S[k].push({id,s:1,on:true});
+ const r=document.documentElement,st=r.style;
  r.className=(S.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':''))+(S.still?' still':'');
  document.body.className=(S.still?'still ':'')+(S.navtop?'navtop':'');
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
  $('#hist').innerHTML=S.history.map(h=>`<option value="${esc(h)}">`).join('');
- side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}" data-id="${w.id}"><h2 draggable="true">${W[w.id]}<span><button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
- tick();navigator.getBattery?.().then(b=>{const e=$('#bat');if(e)e.textContent=`Battery ${Math.round(b.level*100)}%${b.charging?', charging':''}`})}
+ side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}" data-id="${w.id}"><h2 draggable="true">${W[w.id]}<span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
+ tick();navigator.getBattery?.().then(b=>{const e=$('#bat');if(e){const show=()=>e.textContent=`Battery ${Math.round(b.level*100)}%${b.charging?', charging':''}${b.level===1&&b.charging?' (some browsers always report this)':''}`;show();b.onlevelchange=b.onchargingchange=show}})}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e)e.textContent=v};
- set('#hello',n.getHours()<12?'Good morning':n.getHours()<18?'Good afternoon':'Good evening');
+ set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours()));
  set('#time',n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:S.h12}));set('#date',n.toLocaleDateString([],{dateStyle:'full'}));
  let s=timer.end?Math.ceil((timer.end-Date.now())/1000):timer.left||(timer.brk?S.brk:S.work)*60;
  if(timer.end&&s<=0){timer={left:0,end:0,brk:!timer.brk};s=(timer.brk?S.brk:S.work)*60;alert(timer.brk?'Focus session done. Take a break.':'Break over.')}
@@ -83,12 +85,14 @@ document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=
  if(d.f){e.preventDefault();S.fav=S.fav.includes(d.f)?S.fav.filter(x=>x!==d.f):[...S.fav,d.f]}
  else if(a){e.preventDefault();return launch(a.dataset.u)}
  else if(d.mv){const l=L(),i=l.indexOf(w),j=i+ +d.mv;if(l[j])[l[i],l[j]]=[l[j],l[i]]}
+ else if('min'in d)w.min=!w.min;
+ else if(w?.min&&t.closest('h2'))w.min=false;
  else if('sz'in d)w.s=w.s===1?2:w.s===2?4:1;
  else if(d.x)S.tasks.splice(d.x,1);
  else if(d.e){const v=prompt('Edit task',S.tasks[d.e].x);if(!v)return;S.tasks[d.e].x=v}
  else if(d.i)return run(d.i);
  else if(t.id==='bPal')return palette();else if(t.id==='bSet')return settings();else if(t.id==='close')return $('#set').close();
- else if(t.id==='bFull')return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+ else if(t.id==='bFull'){S.fs=!document.fullscreenElement;save();return S.fs?document.documentElement.requestFullscreen?.():document.exitFullscreen()}
  else if(t.id==='go')return go();else if(t.id==='rs'){timer={left:0,end:0,brk:false};return tick()}
  else if(t.id==='auth')return window.auth?.();
  else if(t.id==='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='nebula.json';return l.click()}
@@ -137,3 +141,7 @@ document.addEventListener('change',e=>{const t=e.target;
    try{localStorage.neb_wall=c.toDataURL('image/jpeg',.8)}catch{return alert('Not enough browser storage for this image.')}
    S.bg='';const b=$('#set [data-s=bg]');if(b)b.value='';save();wall()};
   i.onerror=()=>alert('This image format is not supported. Use JPG, PNG or WebP.');i.src=src}});
+let autoFull=false;
+document.addEventListener('click',e=>{if(autoFull||S.fs===false||e.target.closest('a,#bFull,#search,input,select,textarea'))return;autoFull=true;document.documentElement.requestFullscreen?.().catch(()=>{})});
+document.addEventListener('fullscreenchange',()=>$('#bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
+document.addEventListener('input',e=>{if(e.target.id==='q'&&e.target.value==='!'){e.target.value='';palette()}});
