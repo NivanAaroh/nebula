@@ -1,44 +1,111 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nebula</title>
-<meta name="theme-color" content="#0c1030">
-<link rel="icon" href="favicon/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16x16.png">
-<link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
-<link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <!-- Application identity -->
+  <title>N's Nebula — Personal Productivity Dashboard</title>
+  <meta name="application-name" content="N's Nebula">
+  <meta name="apple-mobile-web-app-title" content="N's Nebula">
+  <meta name="description" content="N's Nebula is a personal productivity dashboard bringing together search, bookmarks, notes, tasks, focus tools, Google Calendar and Google Tasks.">
+  <meta name="theme-color" content="#0c1030">
+  <meta name="color-scheme" content="dark light">
+
+  <!-- Search engine indexing -->
+  <meta name="robots" content="index, follow">
+
+  <!-- Social sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="N's Nebula">
+  <meta property="og:description" content="Your personal space for productivity, organization and focus.">
+  <meta property="og:url" content="https://nebula-red-gamma.vercel.app/">
+  <meta name="twitter:card" content="summary">
+
+  <!-- Icons and PWA -->
+  <link rel="icon" href="favicon/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Preconnect to Google Identity Services -->
+  <link rel="preconnect" href="https://accounts.google.com">
+  <link rel="preconnect" href="https://www.googleapis.com">
 </head>
+
 <body>
-<nav id="side" aria-label="Apps"></nav>
-<main>
-  <header>
-    <h1 id="hello"></h1>
-    <div>
-      <button id="bPal">Commands</button>
-      <button id="bSet">Settings</button>
-      <button id="bFull">Full screen</button>
+  <!-- Application navigation -->
+  <nav id="side" aria-label="Apps"></nav>
+
+  <main>
+    <!-- Visible application branding -->
+    <div class="brand" aria-label="N's Nebula">
+      <span>N's Nebula</span>
     </div>
-  </header>
-  <form id="search" role="search">
-    <input id="q" list="hist" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Search, or try yt, gh, cla, maps. Type ! for commands">
-    <button>Search</button>
-    <datalist id="hist"></datalist>
-  </form>
-  <section id="grid"></section>
-</main>
-<dialog id="pal">
-  <input id="pq" aria-label="Command" placeholder="Type a command">
-  <ul id="pl"></ul>
-</dialog>
-<dialog id="set"></dialog>
-<script src="config.js"></script>
-<script src="app.js"></script>
-<script src="sync.js"></script>
-<script src="https://accounts.google.com/gsi/client" async></script>
-<script src="google.js"></script>
+
+    <!-- Dashboard header -->
+    <header>
+      <h1 id="hello"></h1>
+
+      <div>
+        <button id="bPal" type="button">Commands</button>
+        <button id="bSet" type="button">Settings</button>
+        <button id="bFull" type="button">Full screen</button>
+      </div>
+    </header>
+
+    <!-- Main search -->
+    <form id="search" role="search">
+      <input
+        id="q"
+        name="q"
+        type="search"
+        list="hist"
+        autocapitalize="none"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        autocomplete="off"
+        aria-label="Search the web or use a Nebula shortcut"
+        placeholder="Search, or try yt, gh, cla, maps. Type ! for commands"
+      >
+
+      <button type="submit">Search</button>
+      <datalist id="hist"></datalist>
+    </form>
+
+    <!-- Dashboard widgets -->
+    <section id="grid" aria-label="Dashboard widgets"></section>
+  </main>
+
+  <!-- Command palette -->
+  <dialog id="pal" aria-label="Command palette">
+    <input
+      id="pq"
+      type="text"
+      aria-label="Command"
+      placeholder="Type a command"
+      autocomplete="off"
+    >
+    <ul id="pl"></ul>
+  </dialog>
+
+  <!-- Application settings -->
+  <dialog id="set" aria-label="Settings"></dialog>
+
+  <!-- Application configuration and functionality -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="sync.js"></script>
+
+  <!-- Google authentication -->
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <script src="google.js"></script>
+
 </body>
 </html>
