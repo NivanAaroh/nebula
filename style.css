@@ -42,3 +42,7 @@ body{padding:0 0 calc(28px + env(safe-area-inset-bottom))}main{padding:16px 12px
 body.navtop{padding:calc(28px + env(safe-area-inset-top)) 0 0}
 .navtop #side{top:0;bottom:auto;padding:env(safe-area-inset-top) 8px 0;border-radius:0 0 16px 16px}
 }
+#wall{position:fixed;inset:0;z-index:-2;background:center/cover no-repeat}
+.ok{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;margin:4px}
+.w .full[data-k=city]{width:calc(100% - 48px)}
+button.hit{background:var(--a);color:#0c1030;transform:scale(.9)}

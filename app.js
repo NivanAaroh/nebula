@@ -18,6 +18,9 @@ const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',foc
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
 const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],recent:[],tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
+const OK='<button type="button" class="ok" aria-label="Apply">✓</button>';
+function wall(){let w=$('#wall');if(!w){w=document.createElement('div');w.id='wall';document.body.prepend(w)}
+ let u=S.bg;try{u=u||localStorage.neb_wall}catch{}w.style.backgroundImage=u?`url(${JSON.stringify(u)})`:''}
 const L=()=>S[innerWidth<=650?'m':'d'];
 function save(){S.t=Date.now();try{localStorage.neb=JSON.stringify(S)}catch{}window.push?.()}
 const rows=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.length>2&&r[2]);
@@ -35,7 +38,7 @@ function side(){const g={};apps().forEach(a=>(g[a.c]??=[]).push(a));
 let wx='Set a city to see the forecast.',timer={left:0,end:0,brk:false};
 const body={
  clock:()=>`<p class="big" id="time"></p><div id="date"></div>`,
- weather:()=>`<input class="full" data-k="city" value="${esc(S.city)}" placeholder="City, then Enter" aria-label="City"><p>${wx}</p>`,
+ weather:()=>`<input class="full" data-k="city" value="${esc(S.city)}" placeholder="City, then Enter" aria-label="City">${OK}<p>${wx}</p>`,
  tasks:()=>`<form id="add"><input name="x" placeholder="New task" required> <input type="date" name="due" aria-label="Due date"> <select name="pr" aria-label="Priority"><option>Normal</option><option>High</option></select> <button>Add task</button></form><ul>${S.tasks.map((t,i)=>`<li><input type="checkbox" data-c="${i}" ${t.done?'checked':''} aria-label="Done"><span class="${t.done?'done':''}">${t.pr==='High'?'❗ ':''}${esc(t.x)} <small>${esc(t.due)}</small></span><button data-e="${i}">Edit</button><button data-x="${i}" aria-label="Delete">×</button></li>`).join('')||'<li>No tasks yet.</li>'}</ul>`,
  notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
  focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
@@ -45,7 +48,7 @@ function render(){const r=document.documentElement,st=r.style;
  r.className=(S.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':''))+(S.still?' still':'');
  document.body.className=(S.still?'still ':'')+(S.navtop?'navtop':'');
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
- document.body.style.backgroundImage=S.bg?`url("${encodeURI(S.bg)}")`:'';
+ wall();
  $('#hist').innerHTML=S.history.map(h=>`<option value="${esc(h)}">`).join('');
  side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}" data-id="${w.id}"><h2 draggable="true">${W[w.id]}<span><button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
  tick();navigator.getBattery?.().then(b=>{const e=$('#bat');if(e)e.textContent=`Battery ${Math.round(b.level*100)}%${b.charging?', charging':''}`})}
@@ -70,12 +73,12 @@ const run=i=>{$('#pal').close();hits[i]?.[1]()};
 function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="${t}" data-s="${k}" ${t==='checkbox'?(S[k]?'checked':''):`value="${esc(S[k])}"`} ${x}></label>`;
  d.innerHTML=`<h2>Settings</h2><button id="close">Close</button> <button id="auth">Sign in or out with Google</button>
  <label>Theme <select data-s="theme">${[['','System'],['dark','Dark'],['light','Light']].map(([v,n])=>`<option value="${v}" ${S.theme===v?'selected':''}>${n}</option>`).join('')}</select></label>
- ${f('accent','Accent','color')}${f('bg','Background image URL','url')}${f('op','Panel opacity','range','max="40"')}${f('blur','Blur','range','max="40"')}${f('radius','Corner radius','range','max="32"')}${f('gap','Spacing','range','max="32"')}${f('scale','UI scale','range','min="80" max="130"')}
+ ${f('accent','Accent','color')}${f('bg','Background image URL (direct https image link)','url')}<label>Or upload a wallpaper from this device <input type="file" id="wp" accept="image/*"></label><button id="nowall">Remove wallpaper</button>${f('op','Panel opacity','range','max="40"')}${f('blur','Blur','range','max="40"')}${f('radius','Corner radius','range','max="32"')}${f('gap','Spacing','range','max="32"')}${f('scale','UI scale','range','min="80" max="130"')}
  ${f('still','Reduce motion','checkbox')}${f('h12','12-hour clock','checkbox')}${f('navtop','Phone navigation at top','checkbox')}${f('keep','Keep search history','checkbox')}${f('work','Work minutes','number','min="1"')}${f('brk','Break minutes','number','min="1"')}${f('key','Command key (with Ctrl)','text','maxlength="1"')}${f('def','Default search prefix','text')}
  <label>Apps, one per line: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
  <label>Search providers: prefix|Name|URL with %s<textarea rows="6" data-s="providers">${esc(S.providers)}</textarea></label>
  <p>Widgets on this device</p>${L().map(w=>`<label><input type="checkbox" data-w="${w.id}" ${w.on?'checked':''}> ${W[w.id]}</label>`).join('')}
- <button id="exp">Export</button> <button id="clr">Clear history</button> <button id="rst">Reset this device</button> <label>Import <input type="file" id="imp" accept=".json"></label>`;d.open||d.showModal()}
+ <button id="exp">Export</button> <button id="clr">Clear history</button> <button id="rst">Reset this device</button> <label>Import a Nebula backup (nebula.json) <input type="file" id="imp" accept=".json"></label>`;d.querySelectorAll('input[data-s]:is([type=url],[type=text],[type=number]),textarea[data-s]').forEach(i=>i.insertAdjacentHTML('afterend',OK));d.open||d.showModal()}
 document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=>x.id===t.closest('.w')?.dataset.id),a=t.closest('a[data-u]');
  if(d.f){e.preventDefault();S.fav=S.fav.includes(d.f)?S.fav.filter(x=>x!==d.f):[...S.fav,d.f]}
  else if(a){e.preventDefault();return launch(a.dataset.u)}
@@ -90,7 +93,7 @@ document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=
  else if(t.id==='auth')return window.auth?.();
  else if(t.id==='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='nebula.json';return l.click()}
  else if(t.id==='clr'){S.history=[];S.recent=[]}
- else if(t.id==='rst'){if(!confirm('Reset all settings and data on this device?'))return;localStorage.removeItem('neb');localStorage.removeItem('neb_uid');return location.reload()}
+ else if(t.id==='rst'){if(!confirm('Reset all settings and data on this device?'))return;localStorage.removeItem('neb');localStorage.removeItem('neb_uid');localStorage.removeItem('neb_wall');return location.reload()}
  else return;
  save();render()});
 document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
@@ -119,3 +122,18 @@ for(const ev of['pointermove','touchstart','keydown','wheel'])$('#side').addEven
 $('#side').addEventListener('scroll',()=>isOpen()&&nav(true),{passive:true});
 $('#side').addEventListener('pointerleave',e=>e.pointerType==='mouse'&&nav(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')nav(false)});
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;navigator.vibrate?.(30);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),450);
+ if(b.matches('.ok')&&b.closest('.w')){S.city=b.parentElement.querySelector('[data-k=city]').value.trim();save();weather()}
+ if(b.id==='nowall'){S.bg='';localStorage.removeItem('neb_wall');const i=$('#set [data-s=bg]');if(i)i.value='';save();wall()}},true);
+let outside=false;
+const isOutside=e=>{const r=e.target.getBoundingClientRect();return e.target.tagName==='DIALOG'&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+document.addEventListener('pointerdown',e=>outside=isOutside(e));
+document.addEventListener('click',e=>{if(outside&&isOutside(e))e.target.close();outside=false});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.s==='bg'&&t.value){localStorage.removeItem('neb_wall');const i=new Image();i.onerror=()=>alert('That link did not load as an image. Use a direct https link to the image file, or upload it.');i.src=t.value}
+ if(t.id==='wp'&&t.files[0]){const i=new Image(),src=URL.createObjectURL(t.files[0]);
+  i.onload=()=>{const k=Math.min(1,1920/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(src);
+   try{localStorage.neb_wall=c.toDataURL('image/jpeg',.8)}catch{return alert('Not enough browser storage for this image.')}
+   S.bg='';const b=$('#set [data-s=bg]');if(b)b.value='';save();wall()};
+  i.onerror=()=>alert('This image format is not supported. Use JPG, PNG or WebP.');i.src=src}});
