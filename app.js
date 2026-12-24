@@ -22,7 +22,7 @@ const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather':
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
 const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
-if(S.v!==2){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
+if(!S.v){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
  for(const l of P.split('\n'))if(!S.providers.split('\n').some(x=>x.split('|')[0]===l.split('|')[0]))S.providers+='\n'+l;
  delete S.recent;S.v=2}
@@ -45,25 +45,29 @@ const rows=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.le
 const apps=()=>rows(S.apps).map(([c,n,u,p])=>({c,n,u,p}));
 const OS=/Android/i.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/i.test(navigator.userAgent)||/Mac/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'ios':'desktop';
 const CATALOG={
-Social:'WhatsApp,web.whatsapp.com,com.whatsapp,whatsapp://app;Instagram,instagram.com,com.instagram.android,instagram://app;Facebook,facebook.com,com.facebook.katana,fb://;X,x.com,com.twitter.android,twitter://;Telegram,web.telegram.org,org.telegram.messenger,tg://resolve;Snapchat,snapchat.com,com.snapchat.android,snapchat://;LinkedIn,linkedin.com,com.linkedin.android,linkedin://;Reddit,reddit.com,com.reddit.frontpage,reddit://;Discord,discord.com,com.discord,discord://;Pinterest,pinterest.com,com.pinterest;Signal,signal.org,org.thoughtcrime.securesms',
-AI:'ChatGPT,chatgpt.com,com.openai.chatgpt;Claude,claude.ai,com.anthropic.claude;Gemini,gemini.google.com,@apps.bard;Perplexity,perplexity.ai,ai.perplexity.app.android;Copilot,copilot.microsoft.com,com.microsoft.copilot',
+Social:'WhatsApp,web.whatsapp.com,com.whatsapp,whatsapp://app;Instagram,instagram.com,com.instagram.android,instagram://app;Facebook,facebook.com,com.facebook.katana,fb://;X,x.com,com.twitter.android,twitter://;Telegram,web.telegram.org,org.telegram.messenger,tg://resolve;Snapchat,snapchat.com,com.snapchat.android,snapchat://;LinkedIn,linkedin.com,com.linkedin.android,linkedin://;Reddit,reddit.com,com.reddit.frontpage,reddit://;Discord,discord.com,com.discord,discord://;Pinterest,pinterest.com,com.pinterest;Signal,signal.org,org.thoughtcrime.securesms;Threads,threads.net;Quora,quora.com;Medium,medium.com;Twitch,twitch.tv',
+AI:'ChatGPT,chatgpt.com,com.openai.chatgpt;Claude,claude.ai,com.anthropic.claude;Gemini,gemini.google.com,@apps.bard;Perplexity,perplexity.ai,ai.perplexity.app.android;Copilot,copilot.microsoft.com,com.microsoft.copilot;DeepSeek,chat.deepseek.com;Grok,grok.com;Mistral,chat.mistral.ai;Hugging Face,huggingface.co;Midjourney,midjourney.com;NotebookLM,notebooklm.google.com',
 Google:'Gmail,mail.google.com,@gm,googlegmail://;Drive,drive.google.com,@apps.docs,googledrive://;Docs,docs.google.com,@apps.docs.editors.docs;Sheets,sheets.google.com,@apps.docs.editors.sheets;Calendar,calendar.google.com,@calendar;Meet,meet.google.com,@apps.tachyon;Maps,maps.google.com,@apps.maps,comgooglemaps://;Photos,photos.google.com,@apps.photos;Google Chat,chat.google.com,@apps.dynamite;Messages,messages.google.com,@apps.messaging,sms:;Keep,keep.google.com,@keep;Translate,translate.google.com,@apps.translate',
 Entertainment:'YouTube,youtube.com,@youtube,youtube://;YouTube Music,music.youtube.com,@apps.youtube.music;Spotify,open.spotify.com,com.spotify.music,spotify://;Netflix,netflix.com,com.netflix.mediaclient;Prime Video,primevideo.com,com.amazon.avod.thirdpartyclient;JioHotstar,hotstar.com,in.startv.hotstar',
 Shopping:'Amazon,amazon.in,in.amazon.mShop.android.shopping;Flipkart,flipkart.com,com.flipkart.android;Myntra,myntra.com,com.myntra.android;Meesho,meesho.com,com.meesho.supply',
 Payments:'Google Pay,pay.google.com,@apps.nbu.paisa.user;PhonePe,phonepe.com,com.phonepe.app;Paytm,paytm.com,net.one97.paytm',
 'Food and travel':'Swiggy,swiggy.com,in.swiggy.android;Zomato,zomato.com,com.application.zomato;Uber,uber.com,com.ubercab;Ola,olacabs.com,com.olacabs.customer;IRCTC,irctc.co.in,cris.org.in.prs.ima',
-Work:'Outlook,outlook.live.com,com.microsoft.office.outlook;Teams,teams.microsoft.com,com.microsoft.teams;Zoom,zoom.us,us.zoom.videomeetings',
-Development:'GitHub,github.com,com.github.android;GitLab,gitlab.com;Stack Overflow,stackoverflow.com;LeetCode,leetcode.com;HackerRank,hackerrank.com',
-Career:'Naukri,naukri.com,naukriApp.appModules.login;Indeed,indeed.com,com.indeed.android.jobsearch',
-Learning:'Coursera,coursera.org,org.coursera.android;Khan Academy,khanacademy.org,org.khanacademy.android;Duolingo,duolingo.com,com.duolingo;NPTEL,nptel.ac.in'};
+Work:'Outlook,outlook.live.com,com.microsoft.office.outlook;Teams,teams.microsoft.com,com.microsoft.teams;Zoom,zoom.us,us.zoom.videomeetings;Slack,slack.com;Notion,notion.so;Trello,trello.com;Jira,atlassian.com;Asana,asana.com;Figma,figma.com;Canva,canva.com;Dropbox,dropbox.com;OneDrive,onedrive.live.com',
+Development:'GitHub,github.com,com.github.android;GitLab,gitlab.com;Stack Overflow,stackoverflow.com;LeetCode,leetcode.com;HackerRank,hackerrank.com;Vercel,vercel.com;Netlify,netlify.com;Supabase,supabase.com;Firebase,console.firebase.google.com;Google Cloud,console.cloud.google.com;AWS,aws.amazon.com;Azure,portal.azure.com;Databricks,databricks.com;Snowflake,snowflake.com;Kaggle,kaggle.com;Colab,colab.research.google.com;Docker Hub,hub.docker.com;npm,npmjs.com;PyPI,pypi.org;MDN,developer.mozilla.org;Postman,postman.com;Replit,replit.com;CodePen,codepen.io',
+Career:'Naukri,naukri.com,naukriApp.appModules.login;Indeed,indeed.com,com.indeed.android.jobsearch;Glassdoor,glassdoor.co.in;Internshala,internshala.com;Foundit,foundit.in;Wellfound,wellfound.com;Unstop,unstop.com',
+Education:'Coursera,coursera.org,org.coursera.android;Khan Academy,khanacademy.org,org.khanacademy.android;Duolingo,duolingo.com,com.duolingo;NPTEL,nptel.ac.in;Udemy,udemy.com;edX,edx.org;Udacity,udacity.com;DataCamp,datacamp.com;GeeksforGeeks,geeksforgeeks.org;W3Schools,w3schools.com;SWAYAM,swayam.gov.in;Unacademy,unacademy.com;Skillshare,skillshare.com',
+News:'Google News,news.google.com;Hacker News,news.ycombinator.com;BBC,bbc.com;The Hindu,thehindu.com;NDTV,ndtv.com;Times of India,timesofindia.indiatimes.com'};
 const KNOWN=Object.entries(CATALOG).flatMap(([c,l])=>l.split(';').map(x=>{const[n,h,p,i]=x.split(',');return{c,n,h,p:p?.replace('@','com.google.android.'),i,u:'https://'+h}}));
 const host=u=>safe(u).split('/')[2].toLowerCase().replace(/^www\./,'');
 const known=u=>KNOWN.find(a=>a.h===host(u));
-const classify=(n,u)=>known(u)?.c||[['Learning',/learn|course|academy|\.edu|\.ac\./],['Shopping',/shop|store|mart|kart/],['Payments',/bank|pay|wallet/],['News',/news|times/],['Entertainment',/tv|music|video|game|stream/],['Development',/git|dev|code|api/],['Career',/job|career/]].find(([,r])=>r.test((n+' '+host(u)).toLowerCase()))?.[0]||'Other';
+const classify=(n,u)=>known(u)?.c||[['Education',/learn|course|academy|\.edu|\.ac\./],['Shopping',/shop|store|mart|kart/],['Payments',/bank|pay|wallet/],['News',/news|times/],['Entertainment',/tv|music|video|game|stream/],['Development',/git|dev|code|api/],['Career',/job|career/]].find(([,r])=>r.test((n+' '+host(u)).toLowerCase()))?.[0]||'Other';
 function launch(u){const k=known(u),p=apps().find(a=>a.u===u)?.p||k?.p;
  if(p&&OS==='android')return location.assign(`intent://open?p=${p}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent(location.origin+'/?nohelper=1')};end`);
  if(k?.i&&OS==='ios')return location.assign(k.i);
  open_(u)}
+if(S.v!==3){S.apps=S.apps.replace(/^Learning\|/gm,'Education|');
+ const have=new Set(apps().map(a=>host(a.u)));
+ S.apps+=KNOWN.filter(a=>!have.has(a.h)).map(a=>`\n${a.c}|${a.n}|${a.u}`).join('');S.v=3}
 function appEditor(){const have=new Set(apps().map(a=>host(a.u)));
  return `<p>Apps</p>${Object.keys(CATALOG).map(c=>`<details><summary>${c}</summary>${KNOWN.filter(a=>a.c===c).map(a=>`<label><input type="checkbox" data-app="${a.h}" ${have.has(a.h)?'checked':''}> ${a.n}</label>`).join('')}</details>`).join('')}
  <details><summary>Add another app</summary><input id="appN" placeholder="Name" aria-label="Name"> <input id="appU" placeholder="Web address" aria-label="Web address"> <input id="appP" placeholder="Android package (optional)" aria-label="Android package"> <button id="appAdd">Add</button>
@@ -91,10 +95,11 @@ const ART={note:'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',chat:'M21 11.5a8.5 8.5 0 0 1-1
 spark:'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z',mail:'M3 6h18v12H3zM3 7l9 7 9-7',folder:'M3 6h6l2 3h10v10H3z',doc:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',grid:'M4 4h16v16H4zM4 10h16M10 4v16',calendar:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',pin:'M12 21c-10-11-5-18 0-18s10 7 0 18M12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4',image:'M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15 8h.1',
 play:'M4 5h16v14H4zM10 9l5 3-5 3z',music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',bag:'M5 8h14l1 13H4zM9 10V7a3 3 0 0 1 6 0v3',wallet:'M4 6h15v3M4 6v13h17V9H4M16 14h2',food:'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M18 21V3c-4 2-5 8-3 12h3',car:'M5 17v-5l2-5h10l2 5v5zM5 12h14M7 17v3M17 17v3',code:'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',case:'M3 8h18v12H3zM9 8V4h6v4M3 13h18',book:'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c-6 6-6 12 0 18 6-6 6-12 0-18',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'};
 const PICK={chat:'web.whatsapp.com chat.google.com messages.google.com discord.com signal.org',send:'web.telegram.org',camera:'instagram.com snapchat.com',people:'facebook.com x.com reddit.com linkedin.com teams.microsoft.com',spark:'chatgpt.com claude.ai gemini.google.com perplexity.ai copilot.microsoft.com',mail:'mail.google.com outlook.live.com',folder:'drive.google.com',doc:'docs.google.com keep.google.com',grid:'sheets.google.com',calendar:'calendar.google.com',video:'meet.google.com zoom.us',pin:'maps.google.com pinterest.com',image:'photos.google.com',play:'youtube.com netflix.com primevideo.com hotstar.com',music:'music.youtube.com open.spotify.com',wallet:'pay.google.com phonepe.com paytm.com',food:'swiggy.com zomato.com',car:'uber.com olacabs.com irctc.co.in',globe:'translate.google.com'};
-const BY={AI:'spark',Social:'people',Google:'globe',Entertainment:'play',Shopping:'bag',Payments:'wallet','Food and travel':'car',Work:'case',Development:'code',Career:'case',Learning:'book',News:'doc'};
-const HUE={AI:265,Social:330,Google:215,Entertainment:8,Shopping:35,Payments:155,'Food and travel':22,Work:195,Development:235,Career:50,Learning:175};
+const BY={AI:'spark',Social:'people',Google:'globe',Entertainment:'play',Shopping:'bag',Payments:'wallet','Food and travel':'car',Work:'case',Development:'code',Career:'case',Education:'book',News:'doc'};
+const HUE={AI:265,Social:330,Google:215,Entertainment:8,Shopping:35,Payments:155,'Food and travel':22,Work:195,Development:235,Career:50,Education:175};
+const logo=a=>`<i>${esc(a.n[0])}<img src="https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host(a.u))}" alt="" loading="lazy" onerror="this.remove()"></i>`;
 const tile=(art,hue,text='')=>`<i class="neb" style="--h:${hue}">${art?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ART[art]}"/></svg>`:esc(text)}</i>`;
-function logo(a){const h=host(a.u),c=a.c||known(a.u)?.c||apps().find(x=>x.u===a.u)?.c;
+function mark(a){const h=host(a.u),c=a.c||known(a.u)?.c||apps().find(x=>x.u===a.u)?.c;
  const art=Object.keys(PICK).find(k=>PICK[k].split(' ').includes(h))||BY[c];return tile(art,HUE[c]??220,(a.n||'?')[0])}
 const link=a=>`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}">${logo(a)}${esc(a.n)}<button class="fav" data-f="${esc(a.u)}" aria-label="Toggle favorite">${S.fav.includes(a.u)?'★':'☆'}</button></a>`;
 function side(){const g={};apps().forEach(a=>(g[a.c]??=[]).push(a));
@@ -204,8 +209,8 @@ function dockPos(){return S.dockPos||(S.navtop?'top':'bottom')}
 function choices(){return [...Object.entries({...GLYPH,...SITES}).map(([id,v])=>[id,v[0]]),...apps().filter(a=>!a.u.includes('web.whatsapp')).map(a=>[a.u,a.n])]}
 function dockItem(id){const g=GLYPH[id];
  if(g)return `<button type="button" data-open="${id}" aria-label="${g[0]}" title="${g[0]}">${tile({call:'phone',sms:'note',chat:'chat'}[id],{call:150,sms:215,chat:265}[id])}<span>${g[0]}</span></button>`;
- if(SITES[id]){const[n,u]=SITES[id];return `<button type="button" data-open="${id}" aria-label="${n}">${logo({n,u})}<span>${n}</span></button>`}
- const a=apps().find(x=>x.u===id);return a?`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}">${logo(a)}<span>${esc(a.n)}</span></a>`:''}
+ if(SITES[id]){const[n,u]=SITES[id];return `<button type="button" data-open="${id}" aria-label="${n}">${mark({n,u})}<span>${n}</span></button>`}
+ const a=apps().find(x=>x.u===id);return a?`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}">${mark(a)}<span>${esc(a.n)}</span></a>`:''}
 function dock(){let d=$('#dock');if(!d){d=document.createElement('nav');d.id='dock';d.setAttribute('aria-label','App dock');document.body.append(d)}
  d.innerHTML=S.dock.map(dockItem).join('');d.hidden=!d.innerHTML}
 function dockEditor(){const all=choices(),name=id=>all.find(c=>c[0]===id)?.[1]||id;
@@ -250,13 +255,13 @@ const CHATS={wa:['WhatsApp','https://web.whatsapp.com'],gchat:['Google Chat','ht
 document.addEventListener('click',e=>{const k=e.target.closest('[data-open]')?.dataset.open;if(!k)return;
  if(k==='call'||k==='sms')return location.assign(k==='call'?'tel:':'sms:');
  const c=CHATS[k==='chat'?S.chat:k]||CHATS.wa;launch(c[1])});
-let sugT,sugN=0,sugI=-1;
+let sugN=0,sugI=-1;
 const sug=()=>$('#sug'),hide=()=>{sug().hidden=true;sugI=-1;$('#q').setAttribute('aria-expanded',false)};
 function show(l){sugI=-1;sug().innerHTML=l.slice(0,8).map(h=>`<li role="option"><button type="button">${esc(h)}</button></li>`).join('');sug().hidden=!l.length;$('#q').setAttribute('aria-expanded',!!l.length)}
-function suggest(){clearTimeout(sugT);const n=++sugN,v=$('#q').value.trim();
+function suggest(){const n=++sugN,v=$('#q').value.trim();
  if(!v)return show(S.history.slice(0,6));
  if(/^(!|wa |sms |call )/i.test(v))return hide();
- sugT=setTimeout(async()=>{try{const l=await(await fetch('/api/suggest?q='+encodeURIComponent(v))).json();if(n===sugN&&document.activeElement===$('#q'))show(l)}catch{hide()}},100)}
+ (async()=>{try{const l=await(await fetch('/api/suggest?q='+encodeURIComponent(v))).json();if(n===sugN&&document.activeElement===$('#q'))show(l)}catch{if(n===sugN)hide()}})()}
 $('#q').addEventListener('input',suggest);$('#q').addEventListener('focus',suggest);
 $('#q').addEventListener('keydown',e=>{const b=[...sug().querySelectorAll('button')];
  if(e.key==='Escape')return hide();if(!/^Arrow(Up|Down)$/.test(e.key)||sug().hidden)return;e.preventDefault();
