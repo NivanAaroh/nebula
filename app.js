@@ -19,7 +19,7 @@ cal|Calendar|https://calendar.google.com/calendar/u/0/r/search?q=%s`;
 const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.google.com,Perplexity=perplexity.ai',Development:'GitHub=github.com,Stack Overflow=stackoverflow.com,LeetCode=leetcode.com',Google:'Gmail=mail.google.com,Drive=drive.google.com,Docs=docs.google.com,Sheets=sheets.google.com,Calendar=calendar.google.com,Meet=meet.google.com,Maps=maps.google.com',Social:'WhatsApp=web.whatsapp.com,LinkedIn=linkedin.com,YouTube=youtube.com',Career:'Naukri=naukri.com',Learning:'NPTEL=nptel.ac.in'}).flatMap(([c,l])=>l.split(',').map(x=>c+'|'+x.replace('=','|https://'))).join('\n');
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',comm:'Call and message',links:'Favorites',system:'System',google:'Google today'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
 if(S.v!==2){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
@@ -61,7 +61,7 @@ const body={
  notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
  focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
  google:()=>window.gview?.()||'Loading.',
- comm:()=>`<form id="comm"><input class="full" name="who" list="people" placeholder="Name or number" aria-label="Name or number" required><datalist id="people">${people().map(p=>`<option value="${esc(p[0])}">`).join('')}</datalist><textarea name="text" rows="2" placeholder="Message" aria-label="Message"></textarea><button value="call">Call</button> <button value="sms">SMS</button> <button value="wa">WhatsApp</button></form>`,
+ comm:()=>`<div class="dial">${[['call','Call','M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'],['sms','Message','M4 5h16v11H8l-4 4z'],['chat','Chat','M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5M8 11h8M8 14h5']].map(([k,n,p])=>`<button type="button" data-open="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${n}</button>`).join('')}</div>`,
  links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean);return `<div class="tiles">${f(S.fav).map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}"><i>${esc(x.n[0])}</i>${esc(x.n)}</a>`).join('')||'Star an app to pin it here.'}</div>`},
  system:()=>`<p>${navigator.onLine?'Online':'Offline'}</p><p id="bat">Battery not reported by this browser.</p>`};
 function render(){for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.id===id))S[k].push({id,s:1,on:true});
@@ -70,7 +70,6 @@ function render(){for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.i
  document.body.className=(S.still?'still ':'')+(S.navtop?'navtop':'');
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
- $('#hist').innerHTML=S.history.map(h=>`<option value="${esc(h)}">`).join('');
  side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}" data-id="${w.id}"><h2 draggable="true">${W[w.id]}<span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
  tick();navigator.getBattery?.().then(b=>{const e=$('#bat');if(e){const show=()=>e.textContent=`Battery ${Math.round(b.level*100)}%${b.charging?', charging':''}${b.level===1&&b.charging?' (some browsers always report this)':''}`;show();b.onlevelchange=b.onchargingchange=show}})}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e)e.textContent=v};
@@ -99,6 +98,7 @@ function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="
  <label>Theme <select data-s="theme">${[['','System'],['dark','Dark'],['light','Light']].map(([v,n])=>`<option value="${v}" ${S.theme===v?'selected':''}>${n}</option>`).join('')}</select></label>
  ${f('accent','Accent','color')}${f('bg','Background image URL (direct https image link)','url')}<label>Or upload a wallpaper from this device <input type="file" id="wp" accept="image/*"></label><button id="nowall">Remove wallpaper</button>${f('op','Panel opacity','range','max="40"')}${f('blur','Blur','range','max="40"')}${f('radius','Corner radius','range','max="32"')}${f('gap','Spacing','range','max="32"')}${f('scale','UI scale','range','min="80" max="130"')}
  ${f('still','Reduce motion','checkbox')}${f('h12','12-hour clock','checkbox')}${f('navtop','Phone navigation at top','checkbox')}${f('keep','Keep search history','checkbox')}${f('work','Work minutes','number','min="1"')}${f('brk','Break minutes','number','min="1"')}${f('key','Command key (with Ctrl)','text','maxlength="1"')}${f('def','Default search prefix','text')}
+ <label>Default chat app <select data-s="chat">${Object.entries(CHATS).map(([k,c])=>`<option value="${k}" ${S.chat===k?'selected':''}>${c[0]}</option>`).join('')}</select></label>
  <label>Contacts, one per line: Name|Number<textarea rows="5" data-s="contacts">${esc(S.contacts)}</textarea></label>
  ${f('cc','Country code for 10-digit numbers','text','maxlength="4"')}
  <label>Apps, one per line: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
@@ -132,8 +132,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  else return;
  save();render()});
 document.addEventListener('input',e=>{if(e.target.dataset.k==='notes'){S.notes=e.target.value;save()}if(e.target.id==='pq'){sel=0;list()}});
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='search')search($('#q').value);else if(e.target.id==='comm'){const d=new FormData(e.target);contact(e.submitter?.value||'call',d.get('who'),d.get('text'))}
- else if(e.target.id==='add'){S.tasks.push({...Object.fromEntries(new FormData(e.target)),done:false,id:Date.now(),q:true});save();render();window.gsync?.()}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='search')search($('#q').value);else if(e.target.id==='add'){S.tasks.push({...Object.fromEntries(new FormData(e.target)),done:false,id:Date.now(),q:true});save();render();window.gsync?.()}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===S.key){e.preventDefault();return palette()}
  if(e.target.id==='q'&&e.key==='!'&&!e.target.value){e.preventDefault();return palette()}
  if(e.target.id==='pq'){if(e.key==='Enter'){e.preventDefault();run(sel)}if(e.key.startsWith('Arrow')){e.preventDefault();sel+=e.key==='ArrowDown'?1:-1;list()}}});
@@ -167,13 +166,28 @@ document.addEventListener('change',e=>{const t=e.target;
    S.bg='';const b=$('#set [data-s=bg]');if(b)b.value='';save();wall()};
   i.onerror=()=>alert('This image format is not supported. Use JPG, PNG or WebP.');i.src=src}});
 let autoFull=false;
-document.addEventListener('click',e=>{if(autoFull||S.fs===false||e.target.closest('a,#bFull,#search,input,select,textarea'))return;autoFull=true;document.documentElement.requestFullscreen?.().catch(()=>{})});
+document.addEventListener('click',e=>{if(autoFull||S.fs===false||e.target.closest('a,[data-open],#bFull,#search,input,select,textarea'))return;autoFull=true;document.documentElement.requestFullscreen?.().catch(()=>{})});
 document.addEventListener('fullscreenchange',()=>$('#bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
 document.addEventListener('input',e=>{if(e.target.id==='q'&&e.target.value==='!'){e.target.value='';palette()}});
-let sugT;
-document.addEventListener('input',e=>{if(e.target.id!=='q')return;clearTimeout(sugT);const v=e.target.value.trim();
- const fill=l=>$('#hist').innerHTML=l.map(h=>`<option value="${esc(h)}">`).join('');
- if(v.length<2||/^(!|wa |sms |call )/i.test(v))return fill(S.history);
- sugT=setTimeout(async()=>{try{const l=await(await fetch('/api/suggest?q='+encodeURIComponent(v))).json();if($('#q').value.trim()===v)fill(l)}catch{}},200)});
-const act={task:'#add input',comm:'#comm input'}[new URLSearchParams(location.search).get('do')];
+const CHATS={wa:['WhatsApp','whatsapp://send','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','tg://resolve','https://web.telegram.org'],gm:['Google Messages','sms:','https://messages.google.com/web']};
+document.addEventListener('click',e=>{const k=e.target.closest('[data-open]')?.dataset.open;if(!k)return;
+ const c=CHATS[S.chat]||CHATS.wa,phone=/Android|iPhone|iPad/i.test(navigator.userAgent);
+ location.assign(k==='call'?'tel:':k==='sms'?'sms:':phone?c[1]:c[2]||c[1])});
+let sugT,sugN=0,sugI=-1;
+const sug=()=>$('#sug'),hide=()=>{sug().hidden=true;sugI=-1;$('#q').setAttribute('aria-expanded',false)};
+function show(l){sugI=-1;sug().innerHTML=l.slice(0,8).map(h=>`<li role="option"><button type="button">${esc(h)}</button></li>`).join('');sug().hidden=!l.length;$('#q').setAttribute('aria-expanded',!!l.length)}
+function suggest(){clearTimeout(sugT);const n=++sugN,v=$('#q').value.trim();
+ if(!v)return show(S.history.slice(0,6));
+ if(/^(!|wa |sms |call )/i.test(v))return hide();
+ sugT=setTimeout(async()=>{try{const l=await(await fetch('/api/suggest?q='+encodeURIComponent(v))).json();if(n===sugN&&document.activeElement===$('#q'))show(l)}catch{hide()}},100)}
+$('#q').addEventListener('input',suggest);$('#q').addEventListener('focus',suggest);
+$('#q').addEventListener('keydown',e=>{const b=[...sug().querySelectorAll('button')];
+ if(e.key==='Escape')return hide();if(!/^Arrow(Up|Down)$/.test(e.key)||sug().hidden)return;e.preventDefault();
+ sugI=(sugI+(e.key==='ArrowDown'?1:sugI<0?0:-1)+b.length)%b.length;b.forEach((x,i)=>x.classList.toggle('on',i===sugI));$('#q').value=b[sugI].textContent});
+sug().addEventListener('pointerdown',e=>e.preventDefault());
+sug().addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#q').value=b.textContent;hide();search(b.textContent)});
+$('#q').addEventListener('blur',()=>{sugN++;hide()});
+const asked=new URLSearchParams(location.search).get('q');
+if(asked){history.replaceState(null,'',location.pathname);search(asked)}
+const act={task:'#add input',comm:'.dial button'}[new URLSearchParams(location.search).get('do')];
 if(act){$(act)?.scrollIntoView({block:'center'});$(act)?.focus()}

@@ -66,7 +66,9 @@
         id="q"
         name="q"
         type="search"
-        list="hist"
+        role="combobox"
+        aria-controls="sug"
+        aria-expanded="false"
         autocapitalize="none"
         autocorrect="off"
         spellcheck="false"
@@ -77,11 +79,12 @@
       >
 
       <button type="submit">Search</button>
-      <datalist id="hist"></datalist>
+      <ul id="sug" role="listbox" hidden></ul>
     </form>
 
     <!-- Dashboard widgets -->
     <section id="grid" aria-label="Dashboard widgets"></section>
+
     <footer>
       <p>N's Nebula, also known as Nivan's Nebula, is a personal productivity dashboard. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
     </footer>
