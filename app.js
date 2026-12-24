@@ -18,6 +18,7 @@ gmail|Gmail|https://mail.google.com/mail/u/0/#search/%s
 cal|Calendar|https://calendar.google.com/calendar/u/0/r/search?q=%s`;
 const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.google.com,Perplexity=perplexity.ai',Development:'GitHub=github.com,Stack Overflow=stackoverflow.com,LeetCode=leetcode.com',Google:'Gmail=mail.google.com,Drive=drive.google.com,Docs=docs.google.com,Sheets=sheets.google.com,Calendar=calendar.google.com,Meet=meet.google.com,Maps=maps.google.com',Social:'WhatsApp=web.whatsapp.com,LinkedIn=linkedin.com,YouTube=youtube.com',Career:'Naukri=naukri.com',Learning:'NPTEL=nptel.ac.in'}).flatMap(([c,l])=>l.split(',').map(x=>c+'|'+x.replace('=','|https://'))).join('\n');
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',comm:'Call and message',links:'Favorites',system:'System',google:'Google today'};
+const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather': 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z', 'tasks': 'M9 11l3 3 8-8M20 12v7H4V5h11', 'notes': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', 'focus': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'comm': 'M4 5h16v11H8l-4 4z', 'links': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'system': 'M3 5h18v11H3zM8 20h8M12 16v4', 'google': 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
 const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
@@ -49,20 +50,21 @@ function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(
  if(!p||!q){if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v))return open_(v);p=P.find(x=>x[0]===S.def)||P[0];q=v}
  if(S.keep){S.history=[v,...S.history.filter(x=>x!==v)].slice(0,30);save()}
  open_(p[2].replace('%s',()=>encodeURIComponent(q)))}
-const link=a=>`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}"><i>${esc(a.n[0])}</i>${esc(a.n)}<button class="fav" data-f="${esc(a.u)}" aria-label="Toggle favorite">${S.fav.includes(a.u)?'★':'☆'}</button></a>`;
+const logo=a=>`<i>${esc(a.n[0])}<img src="https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(a.u.replace(/^https?:\/\//,'').split('/')[0])}" alt="" loading="lazy" onerror="this.remove()"></i>`;
+const link=a=>`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}">${logo(a)}${esc(a.n)}<button class="fav" data-f="${esc(a.u)}" aria-label="Toggle favorite">${S.fav.includes(a.u)?'★':'☆'}</button></a>`;
 function side(){const g={};apps().forEach(a=>(g[a.c]??=[]).push(a));
  const cat=$('#side details[open] summary')?.title;
  $('#side').innerHTML=`<button id="navT" aria-label="Navigation" aria-expanded="${$('#side').classList.contains('open')}"></button><div id="navL">`+Object.entries(g).map(([c,l])=>`<details name="cat" ${c===cat?'open':''}><summary title="${esc(c)}"><i>${esc(c.slice(0,2))}</i> ${esc(c)}</summary>${l.map(link).join('')}</details>`).join('')+'</div>'}
 let wx='Set a city to see the forecast.',timer={left:0,end:0,brk:false};
 const body={
  clock:()=>`<p class="big" id="time"></p><div id="date"></div>`,
- weather:()=>`<input class="full" data-k="city" value="${esc(S.city)}" placeholder="City (used if location is off)" aria-label="City">${OK}<p>${wx}</p>`,
- tasks:()=>`<form id="add"><input name="x" placeholder="New task" required> <input type="date" name="due" aria-label="Due date"> <select name="pr" aria-label="Priority"><option>Normal</option><option>High</option></select> <button>Add task</button></form><ul>${S.tasks.map((t,i)=>`<li><input type="checkbox" data-c="${i}" ${t.done?'checked':''} aria-label="Done"><span class="${t.done?'done':''}">${t.pr==='High'?'❗ ':''}${esc(t.x)} <small>${esc(t.due)}</small></span><button data-e="${i}">Edit</button><button data-x="${i}" aria-label="Delete">×</button></li>`).join('')||'<li>No tasks yet.</li>'}</ul>`,
+ weather:()=>`<input class="full" data-k="city" value="${esc(S.city)}" placeholder="City (used if location is off)" aria-label="City">${OK}<button type="button" data-loc>Update location</button>${wx}`,
+ tasks:()=>`<form id="add"><input name="x" placeholder="New task" required> <input type="date" name="due" aria-label="Due date"> <select name="pr" aria-label="Priority"><option>Normal</option><option>High</option></select> <button>Add task</button></form><ul>${S.tasks.map((t,i)=>`<li><input type="checkbox" data-c="${i}" ${t.done?'checked':''} aria-label="Done"><span class="${t.done?'done':''}">${t.pr==='High'?'<em>High</em> ':''}${esc(t.x)} <small>${esc(t.due)}</small></span><button data-e="${i}">Edit</button><button data-x="${i}" aria-label="Delete">×</button></li>`).join('')||'<li>No tasks yet.</li>'}</ul>`,
  notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
  focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
  google:()=>window.gview?.()||'Loading.',
  comm:()=>`<div class="dial">${[['call','Call','M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'],['sms','Message','M4 5h16v11H8l-4 4z'],['chat','Chat','M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5M8 11h8M8 14h5']].map(([k,n,p])=>`<button type="button" data-open="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${n}</button>`).join('')}</div>`,
- links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean);return `<div class="tiles">${f(S.fav).map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}"><i>${esc(x.n[0])}</i>${esc(x.n)}</a>`).join('')||'Star an app to pin it here.'}</div>`},
+ links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean);return `<div class="tiles">${f(S.fav).map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${logo(x)}${esc(x.n)}</a>`).join('')||'Star an app to pin it here.'}</div>`},
  system:()=>`<p>${navigator.onLine?'Online':'Offline'}</p><p id="bat">Battery not reported by this browser.</p>`};
 function render(){for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.id===id))S[k].push({id,s:1,on:true});
  const r=document.documentElement,st=r.style;
@@ -70,7 +72,7 @@ function render(){for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.i
  document.body.className=(S.still?'still ':'')+(S.navtop?'navtop':'');
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
- side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}" data-id="${w.id}"><h2 draggable="true">${W[w.id]}<span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
+ side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}" data-id="${w.id}"><h2 draggable="true"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
  tick();navigator.getBattery?.().then(b=>{const e=$('#bat');if(e){const show=()=>e.textContent=`Battery ${Math.round(b.level*100)}%${b.charging?', charging':''}${b.level===1&&b.charging?' (some browsers always report this)':''}`;show();b.onlevelchange=b.onchargingchange=show}})}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e)e.textContent=v};
  set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours()));
@@ -79,14 +81,23 @@ function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e)e.textContent=v
  if(timer.end&&s<=0){timer={left:0,end:0,brk:!timer.brk};s=(timer.brk?S.brk:S.work)*60;alert(timer.brk?'Focus session done. Take a break.':'Break over.')}
  set('#pomo',`${timer.brk?'Break ':''}${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);timer.shown=s}
 const go=()=>{timer.end?(timer.left=timer.shown,timer.end=0):timer.end=Date.now()+timer.shown*1000;tick()};
-const locate=()=>new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>r({latitude:+p.coords.latitude.toFixed(2),longitude:+p.coords.longitude.toFixed(2),name:'Your location'}),()=>r(null),{timeout:10000,maximumAge:600000}):r(null));
-async function weather(){try{
- let g=await locate();
- if(!g){if(!S.city){wx='Allow location access, or enter a city.';return render()}
+async function locate(force){let c,st;try{c=JSON.parse(localStorage.neb_geo)}catch{}
+ try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch{}
+ if(!navigator.geolocation||st==='denied')return null;
+ if(!force&&st!=='granted'&&(c||localStorage.neb_asked))return c;
+ localStorage.neb_asked=1;
+ return new Promise(r=>navigator.geolocation.getCurrentPosition(p=>{const g={latitude:+p.coords.latitude.toFixed(2),longitude:+p.coords.longitude.toFixed(2),name:'Your location'};localStorage.neb_geo=JSON.stringify(g);r(g)},()=>r(c),{timeout:10000,maximumAge:600000}))}
+const SKY={clear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19',cloudy:'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z',fog:'M4 9h16M3 13h18M6 17h12',rain:'M7 15a4 4 0 0 1-.5-8A6 6 0 0 1 18 8a3.5 3.5 0 0 1-.5 7zM8 18l-1 3M13 18l-1 3M18 18l-1 3',snow:'M12 3v18M4 7.5l16 9M20 7.5l-16 9',storm:'M7 14a4 4 0 0 1-.5-8A6 6 0 0 1 18 7a3.5 3.5 0 0 1-.5 7M13 11l-3 5h4l-3 5'};
+const kind=c=>c<1?'clear':c<4?'cloudy':c<50?'fog':c<70||c>79&&c<83?'rain':c<87?'snow':'storm';
+const icon=k=>`<svg class="sky ${k}" viewBox="0 0 24 24" aria-label="${k}"><path d="${SKY[k]}"/></svg>`;
+async function weather(force){try{
+ let g=await locate(force);
+ if(!g){if(!S.city){wx='<p>Turn on location, or enter a city.</p>';return render()}
   g=(await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(S.city))).json()).results[0]}
- const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`)).json();
- const c=d.current.weather_code,k=c<1?'Clear':c<4?'Cloudy':c<50?'Fog':c<70||c>79&&c<83?'Rain':c<87?'Snow':'Storm';
- wx=`${esc(g.name)}: ${d.current.temperature_2m}°C, ${k}<br>`+d.daily.time.map((t,i)=>`${t.slice(5)}: ${d.daily.temperature_2m_min[i]}° to ${d.daily.temperature_2m_max[i]}°`).join('<br>')}catch{wx='Weather unavailable. Check the city name and your connection.'}render()}
+ const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`)).json();
+ const n=d.current,k=kind(n.weather_code),r=Math.round;
+ wx=`<div class="now">${icon(k)}<b>${r(n.temperature_2m)}°</b><div><strong>${k[0].toUpperCase()+k.slice(1)}</strong><span>${esc(g.name)}</span></div></div><p class="facts"><span>Feels ${r(n.apparent_temperature)}°C</span><span>Humidity ${n.relative_humidity_2m}%</span><span>Wind ${r(n.wind_speed_10m)} km/h</span></p><div class="days">${d.daily.time.map((t,i)=>`<div><span>${i?new Date(t+'T00:00').toLocaleDateString([],{weekday:'short'}):'Today'}</span>${icon(kind(d.daily.weather_code[i]))}<b>${r(d.daily.temperature_2m_max[i])}°</b><span>${r(d.daily.temperature_2m_min[i])}°</span></div>`).join('')}</div>`}catch{wx='<p>Weather unavailable. Check your connection or city name.</p>'}render()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-loc]'))weather(true)});
 const cmds=()=>[...people().flatMap(([n])=>[['WhatsApp '+n,()=>contact('wa',n)],['Call '+n,()=>contact('call',n)],['Text '+n,()=>contact('sms',n)]]),...apps().map(a=>['Open '+a.n,()=>launch(a.u)]),...rows(S.providers).map(p=>['Search '+p[1],()=>{$('#q').value=p[0]+' ';$('#q').focus()}]),...L().map(w=>['Toggle widget: '+W[w.id],()=>{w.on=!w.on;save();render()}]),['Change theme',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()}],['Open settings',settings],['Start or pause Pomodoro',go],['Add a task',()=>$('#add input')?.focus()]];
 let hits=[],sel=0;
 const fuzzy=(q,s)=>{let i=0;for(const c of s.toLowerCase())if(c===q[i])i++;return i===q.length};
