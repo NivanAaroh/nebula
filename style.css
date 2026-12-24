@@ -27,25 +27,6 @@ dialog{width:min(600px,94vw);color:var(--fg);background:var(--bg);border:1px sol
 #side a{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;padding:5px;white-space:nowrap}
 #side i{font-style:normal;flex:none;width:30px;height:30px;display:inline-grid;place-items:center;border-radius:9px;background:rgba(var(--panel),.12);color:var(--a);font-weight:700}
 #side .fav{margin-left:auto;border:0;background:none}
-/* Navigation */
-body{display:block;padding-left:56px}
-main{margin:0 auto}
-#side{position:fixed;z-index:5;left:0;top:0;bottom:0;width:56px;overflow:hidden auto;overscroll-behavior:contain;padding:8px;transition:width .18s}
-#side.open,#side:has(:focus-visible){width:230px;background:var(--bg)}
-@media(hover:hover) and (min-width:651px){#side:hover{width:230px;background:var(--bg)}}
-#navT{width:40px;height:36px;padding:0;margin-bottom:6px}#navT::before{content:"☰"}
-@media(max-width:650px){
-body{padding:0 0 calc(28px + env(safe-area-inset-bottom))}
-main{padding:16px 12px;min-height:100vh;min-height:100dvh}
-.w.s2{grid-column:auto}#grid{grid-template-columns:1fr}button,input{min-height:44px}
-#side,#side.open,#side:has(:focus-visible){width:100%;top:auto;padding:0 8px env(safe-area-inset-bottom);border-radius:16px 16px 0 0;background:var(--bg)}
-#side.open{max-height:65dvh}
-#navT{display:block;width:100%;height:28px;min-height:28px;margin:0;border:0;background:none}
-#navT::before{content:"";display:block;width:44px;height:5px;margin:auto;border-radius:3px;background:var(--a)}
-#side:not(.open) #navL{display:none}
-body.navtop{padding:calc(28px + env(safe-area-inset-top)) 0 0}
-.navtop #side{top:0;bottom:auto;padding:env(safe-area-inset-top) 8px 0;border-radius:0 0 16px 16px}
-}
 #wall{position:fixed;inset:0;z-index:-2;background:center/cover no-repeat}
 .ok{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;margin:4px}
 .w .full[data-k=city]{width:calc(100% - 48px)}
@@ -53,21 +34,10 @@ button.hit{background:var(--a);color:#0c1030;transform:scale(.9)}
 .w.min>:not(h2){display:none}.w.min h2{margin:0}
 .tiles{display:flex;flex-wrap:wrap;gap:10px}.tiles a{width:68px;text-align:center;text-decoration:none;font-size:12px;overflow-wrap:anywhere}
 .tiles i{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 4px;border-radius:13px;background:rgba(var(--panel),.15);font:700 18px system-ui}
-/* Desktop rail: icons only until expanded */
-@media(min-width:651px){
-#side{scrollbar-width:none}
-#side summary,#side a{display:flex;align-items:center;gap:0;padding:4px 3px;font-size:0}
-#side i{font-size:14px}#side .fav{display:none}
-#side.open summary,#side.open a{gap:10px;font-size:15px}#side.open .fav{display:block}
-#side:has(:focus-visible) summary,#side:has(:focus-visible) a{gap:10px;font-size:15px}
-#side:has(:focus-visible) .fav{display:block}
-}
-@media(min-width:651px) and (hover:hover){#side:hover summary,#side:hover a{gap:10px;font-size:15px}#side:hover .fav{display:block}}
 
 footer{margin-top:24px;font-size:12px;opacity:.7}footer a{color:var(--a)}#search{position:relative;z-index:4}
 #sug{position:absolute;top:calc(100% + 6px);left:0;right:0;margin:0;padding:6px;list-style:none;background:var(--bg);border:1px solid #fff3;border-radius:18px}
 #sug[hidden]{display:none}#sug button{width:100%;text-align:left;border:0;background:none}#sug button:hover,#sug .on{background:rgba(var(--panel),.15)}
-.dial{display:flex;justify-content:space-around;gap:8px}.dial button{flex:1;display:grid;justify-items:center;gap:4px}.dial svg{width:28px;height:28px;fill:none;stroke:var(--a);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* Design refresh */
 :root{--bg:#0b0f2a;--op:.07}
@@ -95,3 +65,24 @@ button svg,button img,a img{pointer-events:none}
 .now div,.days div{display:flex;flex-direction:column}.now span,.facts,.days span{opacity:.7;font-size:13px}
 .facts{display:flex;flex-wrap:wrap;gap:4px 16px}
 .days{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #8884;padding-top:12px}.days div{align-items:center;gap:4px}
+
+/* Dock and navigation: always on opposite edges */
+body{display:block;padding:calc(56px + env(safe-area-inset-top)) 0 calc(104px + env(safe-area-inset-bottom))}
+body.dtop{padding:calc(104px + env(safe-area-inset-top)) 0 calc(56px + env(safe-area-inset-bottom))}
+#side{position:fixed;z-index:6;left:50%;translate:-50% 0;top:0;width:min(720px,100%);max-height:65dvh;overflow:hidden auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 8px 0;border-radius:0 0 18px 18px;background:var(--bg)}
+.dtop #side{top:auto;bottom:0;padding:0 8px env(safe-area-inset-bottom);border-radius:18px 18px 0 0}
+#navT{display:block;width:100%;height:40px;padding:0;border:0;background:none;font-weight:600}
+#navT::before{content:"☰  Apps"}
+#side:not(.open) #navL{display:none}
+#navL{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px;padding:8px 0;align-items:start}
+#dock{position:fixed;z-index:5;left:50%;translate:-50% 0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:4px;width:max-content;max-width:calc(100% - 16px);padding:10px;border-radius:28px;background:rgba(var(--panel),.14);backdrop-filter:blur(24px);border:1px solid #ffffff26;box-shadow:0 12px 32px #0005}
+.dtop #dock{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+#dock[hidden]{display:none}
+#dock a,#dock button{display:grid;justify-items:center;gap:4px;width:64px;min-width:0;padding:0;border:0;background:none;color:inherit;text-decoration:none;font-size:11px}
+#dock span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#dock i{position:relative;overflow:hidden;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;font:700 20px system-ui;font-style:normal;background:rgba(var(--panel),.18);color:var(--a)}
+#dock i.call{background:#1f9d5c;color:#fff}#dock i.sms{background:#2f6fed;color:#fff}#dock i.chat{background:#7c4dde;color:#fff}
+#dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dock img{position:absolute;inset:9px;width:30px;height:30px;border-radius:7px;background:#fff}
+.drow{display:flex;gap:6px;align-items:center;margin:6px 0}.drow span,.drow select{flex:1;min-width:0}
+@media(max-width:650px){main{padding:16px 12px}.w.s2{grid-column:auto}#grid{grid-template-columns:1fr}button,input{min-height:44px}#dock a,#dock button{width:calc((100vw - 56px)/6);max-width:64px}}
