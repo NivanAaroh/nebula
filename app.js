@@ -43,7 +43,16 @@ const L=()=>S[innerWidth<=650?'m':'d'];
 function save(){S.t=Date.now();try{localStorage.neb=JSON.stringify(S)}catch{}window.push?.()}
 const rows=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.length>2&&r[2]);
 const apps=()=>rows(S.apps).map(([c,n,u])=>({c,n,u}));
-const launch=u=>open_(u);
+const OS=/Android/i.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/i.test(navigator.userAgent)||/Mac/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'ios':'desktop';
+const G='com.google.android.';
+const NATIVE={'web.whatsapp.com':['com.whatsapp','whatsapp://app'],'chat.google.com':[G+'apps.dynamite'],'messages.google.com':[G+'apps.messaging','sms:'],'web.telegram.org':['org.telegram.messenger','tg://resolve'],
+ 'youtube.com':[G+'youtube','youtube://'],'mail.google.com':[G+'gm','googlegmail://'],'maps.google.com':[G+'apps.maps','comgooglemaps://'],'drive.google.com':[G+'apps.docs','googledrive://'],
+ 'docs.google.com':[G+'apps.docs.editors.docs'],'sheets.google.com':[G+'apps.docs.editors.sheets'],'calendar.google.com':[G+'calendar'],'meet.google.com':[G+'apps.tachyon'],'gemini.google.com':[G+'apps.bard'],
+ 'linkedin.com':['com.linkedin.android','linkedin://'],'chatgpt.com':['com.openai.chatgpt'],'claude.ai':['com.anthropic.claude'],'perplexity.ai':['ai.perplexity.app.android'],'github.com':['com.github.android'],'naukri.com':['naukriApp.appModules.login']};
+function launch(u){const a=NATIVE[safe(u).split('/')[2].replace(/^www\./,'')];
+ if(a&&OS==='android')return location.assign(`intent://open?p=${a[0]}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id='+a[0])};end`);
+ if(a?.[1]&&OS==='ios')return location.assign(a[1]);
+ open_(u)}
 function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(1));
  if(quick(v))return;
  const P=rows(S.providers),[k,...rest]=v.split(' ');let p=P.find(x=>x[0].toLowerCase()===k.toLowerCase()),q=rest.join(' ');
@@ -200,10 +209,10 @@ let autoFull=false;
 document.addEventListener('click',e=>{if(autoFull||S.fs===false||e.target.closest('a,[data-open],#bFull,#search,input,select,textarea'))return;autoFull=true;document.documentElement.requestFullscreen?.().catch(()=>{})});
 document.addEventListener('fullscreenchange',()=>$('#bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
 document.addEventListener('input',e=>{if(e.target.id==='q'&&e.target.value==='!'){e.target.value='';palette()}});
-const CHATS={wa:['WhatsApp','whatsapp://','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','tg://resolve','https://web.telegram.org'],gm:['Google Messages','sms:','https://messages.google.com/web']};
+const CHATS={wa:['WhatsApp','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','https://web.telegram.org'],gm:['Google Messages','https://messages.google.com/web']};
 document.addEventListener('click',e=>{const k=e.target.closest('[data-open]')?.dataset.open;if(!k)return;
- const c=CHATS[k==='chat'?S.chat:k]||CHATS.wa,phone=/Android|iPhone|iPad/i.test(navigator.userAgent);
- location.assign(k==='call'?'tel:':k==='sms'?'sms:':phone?c[1]:c[2]||c[1])});
+ if(k==='call'||k==='sms')return location.assign(k==='call'?'tel:':'sms:');
+ const c=CHATS[k==='chat'?S.chat:k]||CHATS.wa;launch(c[1])});
 let sugT,sugN=0,sugI=-1;
 const sug=()=>$('#sug'),hide=()=>{sug().hidden=true;sugI=-1;$('#q').setAttribute('aria-expanded',false)};
 function show(l){sugI=-1;sug().innerHTML=l.slice(0,8).map(h=>`<li role="option"><button type="button">${esc(h)}</button></li>`).join('');sug().hidden=!l.length;$('#q').setAttribute('aria-expanded',!!l.length)}
