@@ -86,3 +86,14 @@ body.dtop{padding:calc(104px + env(safe-area-inset-top)) 0 calc(56px + env(safe-
 #dock img{position:absolute;inset:9px;width:30px;height:30px;border-radius:7px;background:#fff}
 .drow{display:flex;gap:6px;align-items:center;margin:6px 0}.drow span,.drow select{flex:1;min-width:0}
 @media(max-width:650px){main{padding:16px 12px}.w.s2{grid-column:auto}#grid{grid-template-columns:1fr}button,input{min-height:44px}#dock a,#dock button{width:calc((100vw - 56px)/6);max-width:64px}}
+
+/* Nebula icons */
+#side i.neb,.tiles i.neb,#dock i.neb{color:hsl(var(--h) 90% 82%);background:linear-gradient(145deg,hsl(var(--h) 55% 38%),hsl(calc(var(--h) + 40) 60% 18%));box-shadow:inset 0 1px 0 #ffffff33;text-shadow:none}
+i.neb svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:650px){
+header{flex-wrap:nowrap;align-items:center}h1{font-size:22px;min-width:0}
+header div{flex-wrap:nowrap;gap:6px}
+header button{width:44px;height:44px;flex:none;padding:0;justify-content:center;gap:0;font-size:0}
+header button::before{width:20px;height:20px}
+}
+@media(max-width:650px){#dock a,#dock button{width:64px;flex:0 1 64px}}

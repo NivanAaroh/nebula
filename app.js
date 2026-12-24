@@ -87,11 +87,19 @@ function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(
  if(!p||!q){if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v))return open_(v);p=P.find(x=>x[0]===S.def)||P[0];q=v}
  if(S.keep){S.history=[v,...S.history.filter(x=>x!==v)].slice(0,30);save()}
  open_(p[2].replace('%s',()=>encodeURIComponent(q)))}
-const logo=a=>`<i>${esc(a.n[0])}<img src="https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(a.u.replace(/^https?:\/\//,'').split('/')[0])}" alt="" loading="lazy" onerror="this.remove()"></i>`;
+const ART={note:'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',chat:'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5M8 11h8M8 14h5',send:'M21 3 3 10l7 3 3 7zM10 13l5-5',camera:'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',people:'M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M3 20c0-7 12-7 12 0M16 6a3 3 0 0 1 0 6M17 15c3 0 4 2 4 5',
+spark:'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z',mail:'M3 6h18v12H3zM3 7l9 7 9-7',folder:'M3 6h6l2 3h10v10H3z',doc:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',grid:'M4 4h16v16H4zM4 10h16M10 4v16',calendar:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',pin:'M12 21c-10-11-5-18 0-18s10 7 0 18M12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4',image:'M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15 8h.1',
+play:'M4 5h16v14H4zM10 9l5 3-5 3z',music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',bag:'M5 8h14l1 13H4zM9 10V7a3 3 0 0 1 6 0v3',wallet:'M4 6h15v3M4 6v13h17V9H4M16 14h2',food:'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M18 21V3c-4 2-5 8-3 12h3',car:'M5 17v-5l2-5h10l2 5v5zM5 12h14M7 17v3M17 17v3',code:'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',case:'M3 8h18v12H3zM9 8V4h6v4M3 13h18',book:'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c-6 6-6 12 0 18 6-6 6-12 0-18',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'};
+const PICK={chat:'web.whatsapp.com chat.google.com messages.google.com discord.com signal.org',send:'web.telegram.org',camera:'instagram.com snapchat.com',people:'facebook.com x.com reddit.com linkedin.com teams.microsoft.com',spark:'chatgpt.com claude.ai gemini.google.com perplexity.ai copilot.microsoft.com',mail:'mail.google.com outlook.live.com',folder:'drive.google.com',doc:'docs.google.com keep.google.com',grid:'sheets.google.com',calendar:'calendar.google.com',video:'meet.google.com zoom.us',pin:'maps.google.com pinterest.com',image:'photos.google.com',play:'youtube.com netflix.com primevideo.com hotstar.com',music:'music.youtube.com open.spotify.com',wallet:'pay.google.com phonepe.com paytm.com',food:'swiggy.com zomato.com',car:'uber.com olacabs.com irctc.co.in',globe:'translate.google.com'};
+const BY={AI:'spark',Social:'people',Google:'globe',Entertainment:'play',Shopping:'bag',Payments:'wallet','Food and travel':'car',Work:'case',Development:'code',Career:'case',Learning:'book',News:'doc'};
+const HUE={AI:265,Social:330,Google:215,Entertainment:8,Shopping:35,Payments:155,'Food and travel':22,Work:195,Development:235,Career:50,Learning:175};
+const tile=(art,hue,text='')=>`<i class="neb" style="--h:${hue}">${art?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ART[art]}"/></svg>`:esc(text)}</i>`;
+function logo(a){const h=host(a.u),c=a.c||known(a.u)?.c||apps().find(x=>x.u===a.u)?.c;
+ const art=Object.keys(PICK).find(k=>PICK[k].split(' ').includes(h))||BY[c];return tile(art,HUE[c]??220,(a.n||'?')[0])}
 const link=a=>`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}">${logo(a)}${esc(a.n)}<button class="fav" data-f="${esc(a.u)}" aria-label="Toggle favorite">${S.fav.includes(a.u)?'★':'☆'}</button></a>`;
 function side(){const g={};apps().forEach(a=>(g[a.c]??=[]).push(a));
  const cat=$('#side details[open] summary')?.title;
- $('#side').innerHTML=`<button id="navT" aria-label="Navigation" aria-expanded="${$('#side').classList.contains('open')}"></button><div id="navL">`+Object.entries(g).map(([c,l])=>`<details name="cat" ${c===cat?'open':''}><summary title="${esc(c)}"><i>${esc(c.slice(0,2))}</i> ${esc(c)}</summary>${l.map(link).join('')}</details>`).join('')+'</div>'}
+ $('#side').innerHTML=`<button id="navT" aria-label="Navigation" aria-expanded="${$('#side').classList.contains('open')}"></button><div id="navL">`+Object.entries(g).map(([c,l])=>`<details name="cat" ${c===cat?'open':''}><summary title="${esc(c)}">${tile(BY[c]||'folder',HUE[c]??220)} ${esc(c)}</summary>${l.map(link).join('')}</details>`).join('')+'</div>'}
 let wx='Set a city to see the forecast.',timer={left:0,end:0,brk:false};
 const body={
  clock:()=>`<p class="big" id="time"></p><div id="date"></div>`,
@@ -195,7 +203,7 @@ const SITES={wa:['WhatsApp','https://web.whatsapp.com'],gchat:['Google Chat','ht
 function dockPos(){return S.dockPos||(S.navtop?'top':'bottom')}
 function choices(){return [...Object.entries({...GLYPH,...SITES}).map(([id,v])=>[id,v[0]]),...apps().filter(a=>!a.u.includes('web.whatsapp')).map(a=>[a.u,a.n])]}
 function dockItem(id){const g=GLYPH[id];
- if(g)return `<button type="button" data-open="${id}" aria-label="${g[0]}" title="${g[0]}"><i class="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${g[1]}"/></svg></i><span>${g[0]}</span></button>`;
+ if(g)return `<button type="button" data-open="${id}" aria-label="${g[0]}" title="${g[0]}">${tile({call:'phone',sms:'note',chat:'chat'}[id],{call:150,sms:215,chat:265}[id])}<span>${g[0]}</span></button>`;
  if(SITES[id]){const[n,u]=SITES[id];return `<button type="button" data-open="${id}" aria-label="${n}">${logo({n,u})}<span>${n}</span></button>`}
  const a=apps().find(x=>x.u===id);return a?`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}">${logo(a)}<span>${esc(a.n)}</span></a>`:''}
 function dock(){let d=$('#dock');if(!d){d=document.createElement('nav');d.id='dock';d.setAttribute('aria-label','App dock');document.body.append(d)}
