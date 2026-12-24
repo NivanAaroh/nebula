@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Nebula",
-  "short_name": "Nebula",
-  "description": "Personal browser dashboard",
+  "name": "N's Nebula",
+  "short_name": "N's Nebula",
+  "description": "Nivan's Nebula personal productivity dashboard",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -18,6 +18,16 @@
       "src": "favicon/android-chrome-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add task",
+      "url": "./?do=task"
+    },
+    {
+      "name": "Call or message",
+      "url": "./?do=comm"
     }
   ]
 }

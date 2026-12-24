@@ -10,14 +10,31 @@ gem|Gemini|https://gemini.google.com/app
 cla|Claude|https://claude.ai/new?q=%s
 p|Perplexity|https://www.perplexity.ai/search?q=%s
 news|News|https://news.google.com/search?q=%s
+sp|Spotify|https://open.spotify.com/search/%s
+in|LinkedIn|https://www.linkedin.com/search/results/all/?keywords=%s
+drive|Drive|https://drive.google.com/drive/search?q=%s
 maps|Maps|https://www.google.com/maps/search/%s
 gmail|Gmail|https://mail.google.com/mail/u/0/#search/%s
 cal|Calendar|https://calendar.google.com/calendar/u/0/r/search?q=%s`;
-const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.google.com,Perplexity=perplexity.ai',Development:'GitHub=github.com,GitLab=gitlab.com,Stack Overflow=stackoverflow.com,LeetCode=leetcode.com,MDN=developer.mozilla.org',Google:'Gmail=mail.google.com,Drive=drive.google.com,Docs=docs.google.com,Sheets=sheets.google.com,Calendar=calendar.google.com,Meet=meet.google.com,Maps=maps.google.com',Career:'LinkedIn=linkedin.com,Naukri=naukri.com,Indeed=indeed.com',Learning:'Coursera=coursera.org,NPTEL=nptel.ac.in,Khan Academy=khanacademy.org',News:'Google News=news.google.com,Hacker News=news.ycombinator.com',Entertainment:'YouTube=youtube.com,Netflix=netflix.com',Utilities:'Speed Test=fast.com'}).flatMap(([c,l])=>l.split(',').map(x=>c+'|'+x.replace('=','|https://'))).join('\n');
-const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites and recent',system:'System',google:'Google today'};
+const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.google.com,Perplexity=perplexity.ai',Development:'GitHub=github.com,Stack Overflow=stackoverflow.com,LeetCode=leetcode.com',Google:'Gmail=mail.google.com,Drive=drive.google.com,Docs=docs.google.com,Sheets=sheets.google.com,Calendar=calendar.google.com,Meet=meet.google.com,Maps=maps.google.com',Social:'WhatsApp=web.whatsapp.com,LinkedIn=linkedin.com,YouTube=youtube.com',Career:'Naukri=naukri.com',Learning:'NPTEL=nptel.ac.in'}).flatMap(([c,l])=>l.split(',').map(x=>c+'|'+x.replace('=','|https://'))).join('\n');
+const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',comm:'Call and message',links:'Favorites',system:'System',google:'Google today'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],recent:[],tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
+if(S.v!==2){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
+ if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
+ for(const l of P.split('\n'))if(!S.providers.split('\n').some(x=>x.split('|')[0]===l.split('|')[0]))S.providers+='\n'+l;
+ delete S.recent;S.v=2}
+const people=()=>S.contacts.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(c=>c[0]&&c[1]);
+function contact(mode,who,text=''){const c=people().find(p=>p[0].toLowerCase()===who.trim().toLowerCase());
+ let n=(c?c[1]:who).replace(/[^\d+]/g,'');if(n.replace('+','').length<3)return alert('Enter a phone number or a saved contact name.');
+ if(n.length===10&&!n.startsWith('+'))n='+'+S.cc+n;
+ const t=encodeURIComponent(text);
+ location.assign(mode==='call'?'tel:'+n:mode==='sms'?'sms:'+n+(t?'?body='+t:''):'https://wa.me/'+n.replace('+','')+(t?'?text='+t:''))}
+function quick(v){const m=v.match(/^(wa|sms|call)\s+(.+)$/i);if(!m)return false;const rest=m[2];
+ const c=people().sort((a,b)=>b[0].length-a[0].length).find(p=>(rest.toLowerCase()+' ').startsWith(p[0].toLowerCase()+' '));
+ const who=c?c[0]:rest.match(/^\+?[\d()-]{5,}/)?.[0];if(!who)return false;
+ contact(m[1].toLowerCase(),who,rest.slice(who.length).trim());return true}
 const OK='<button type="button" class="ok" aria-label="Apply">✓</button>';
 function wall(){let w=$('#wall');if(!w){w=document.createElement('div');w.id='wall';document.body.prepend(w)}
  let u=S.bg;try{u=u||localStorage.neb_wall}catch{}w.style.backgroundImage=u?`url(${JSON.stringify(u)})`:''}
@@ -25,8 +42,9 @@ const L=()=>S[innerWidth<=650?'m':'d'];
 function save(){S.t=Date.now();try{localStorage.neb=JSON.stringify(S)}catch{}window.push?.()}
 const rows=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.length>2&&r[2]);
 const apps=()=>rows(S.apps).map(([c,n,u])=>({c,n,u}));
-function launch(u){S.recent=[u,...S.recent.filter(x=>x!==u)].slice(0,6);save();open_(u)}
+const launch=u=>open_(u);
 function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(1));
+ if(quick(v))return;
  const P=rows(S.providers),[k,...rest]=v.split(' ');let p=P.find(x=>x[0].toLowerCase()===k.toLowerCase()),q=rest.join(' ');
  if(!p||!q){if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v))return open_(v);p=P.find(x=>x[0]===S.def)||P[0];q=v}
  if(S.keep){S.history=[v,...S.history.filter(x=>x!==v)].slice(0,30);save()}
@@ -38,12 +56,13 @@ function side(){const g={};apps().forEach(a=>(g[a.c]??=[]).push(a));
 let wx='Set a city to see the forecast.',timer={left:0,end:0,brk:false};
 const body={
  clock:()=>`<p class="big" id="time"></p><div id="date"></div>`,
- weather:()=>`<input class="full" data-k="city" value="${esc(S.city)}" placeholder="City, then Enter" aria-label="City">${OK}<p>${wx}</p>`,
+ weather:()=>`<input class="full" data-k="city" value="${esc(S.city)}" placeholder="City (used if location is off)" aria-label="City">${OK}<p>${wx}</p>`,
  tasks:()=>`<form id="add"><input name="x" placeholder="New task" required> <input type="date" name="due" aria-label="Due date"> <select name="pr" aria-label="Priority"><option>Normal</option><option>High</option></select> <button>Add task</button></form><ul>${S.tasks.map((t,i)=>`<li><input type="checkbox" data-c="${i}" ${t.done?'checked':''} aria-label="Done"><span class="${t.done?'done':''}">${t.pr==='High'?'❗ ':''}${esc(t.x)} <small>${esc(t.due)}</small></span><button data-e="${i}">Edit</button><button data-x="${i}" aria-label="Delete">×</button></li>`).join('')||'<li>No tasks yet.</li>'}</ul>`,
  notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
  focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
  google:()=>window.gview?.()||'Loading.',
- links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean);return `<div class="tiles">${f(S.fav).map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}"><i>${esc(x.n[0])}</i>${esc(x.n)}</a>`).join('')||'Star an app to pin it here.'}</div><p>Recent</p><ul>${f(S.recent).slice(0,3).map(x=>`<li><a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${esc(x.n)}</a></li>`).join('')}</ul>`},
+ comm:()=>`<form id="comm"><input class="full" name="who" list="people" placeholder="Name or number" aria-label="Name or number" required><datalist id="people">${people().map(p=>`<option value="${esc(p[0])}">`).join('')}</datalist><textarea name="text" rows="2" placeholder="Message" aria-label="Message"></textarea><button value="call">Call</button> <button value="sms">SMS</button> <button value="wa">WhatsApp</button></form>`,
+ links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean);return `<div class="tiles">${f(S.fav).map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}"><i>${esc(x.n[0])}</i>${esc(x.n)}</a>`).join('')||'Star an app to pin it here.'}</div>`},
  system:()=>`<p>${navigator.onLine?'Online':'Offline'}</p><p id="bat">Battery not reported by this browser.</p>`};
 function render(){for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.id===id))S[k].push({id,s:1,on:true});
  const r=document.documentElement,st=r.style;
@@ -61,12 +80,15 @@ function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e)e.textContent=v
  if(timer.end&&s<=0){timer={left:0,end:0,brk:!timer.brk};s=(timer.brk?S.brk:S.work)*60;alert(timer.brk?'Focus session done. Take a break.':'Break over.')}
  set('#pomo',`${timer.brk?'Break ':''}${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);timer.shown=s}
 const go=()=>{timer.end?(timer.left=timer.shown,timer.end=0):timer.end=Date.now()+timer.shown*1000;tick()};
-async function weather(){if(!S.city)return;try{
- const g=(await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(S.city))).json()).results[0];
+const locate=()=>new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>r({latitude:+p.coords.latitude.toFixed(2),longitude:+p.coords.longitude.toFixed(2),name:'Your location'}),()=>r(null),{timeout:10000,maximumAge:600000}):r(null));
+async function weather(){try{
+ let g=await locate();
+ if(!g){if(!S.city){wx='Allow location access, or enter a city.';return render()}
+  g=(await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(S.city))).json()).results[0]}
  const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`)).json();
  const c=d.current.weather_code,k=c<1?'Clear':c<4?'Cloudy':c<50?'Fog':c<70||c>79&&c<83?'Rain':c<87?'Snow':'Storm';
  wx=`${esc(g.name)}: ${d.current.temperature_2m}°C, ${k}<br>`+d.daily.time.map((t,i)=>`${t.slice(5)}: ${d.daily.temperature_2m_min[i]}° to ${d.daily.temperature_2m_max[i]}°`).join('<br>')}catch{wx='Weather unavailable. Check the city name and your connection.'}render()}
-const cmds=()=>[...apps().map(a=>['Open '+a.n,()=>launch(a.u)]),...rows(S.providers).map(p=>['Search '+p[1],()=>{$('#q').value=p[0]+' ';$('#q').focus()}]),...L().map(w=>['Toggle widget: '+W[w.id],()=>{w.on=!w.on;save();render()}]),['Change theme',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()}],['Open settings',settings],['Start or pause Pomodoro',go],['Add a task',()=>$('#add input')?.focus()]];
+const cmds=()=>[...people().flatMap(([n])=>[['WhatsApp '+n,()=>contact('wa',n)],['Call '+n,()=>contact('call',n)],['Text '+n,()=>contact('sms',n)]]),...apps().map(a=>['Open '+a.n,()=>launch(a.u)]),...rows(S.providers).map(p=>['Search '+p[1],()=>{$('#q').value=p[0]+' ';$('#q').focus()}]),...L().map(w=>['Toggle widget: '+W[w.id],()=>{w.on=!w.on;save();render()}]),['Change theme',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()}],['Open settings',settings],['Start or pause Pomodoro',go],['Add a task',()=>$('#add input')?.focus()]];
 let hits=[],sel=0;
 const fuzzy=(q,s)=>{let i=0;for(const c of s.toLowerCase())if(c===q[i])i++;return i===q.length};
 function list(){const q=$('#pq').value.toLowerCase().replace(/ /g,'');hits=cmds().filter(c=>fuzzy(q,c[0].replace(/ /g,''))).slice(0,9);sel=Math.max(0,Math.min(sel,hits.length-1));$('#pl').innerHTML=hits.map((c,i)=>`<li><button data-i="${i}" class="${i===sel?'on':''}">${esc(c[0])}</button></li>`).join('')||'<li>No matching command.</li>'}
@@ -77,6 +99,8 @@ function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="
  <label>Theme <select data-s="theme">${[['','System'],['dark','Dark'],['light','Light']].map(([v,n])=>`<option value="${v}" ${S.theme===v?'selected':''}>${n}</option>`).join('')}</select></label>
  ${f('accent','Accent','color')}${f('bg','Background image URL (direct https image link)','url')}<label>Or upload a wallpaper from this device <input type="file" id="wp" accept="image/*"></label><button id="nowall">Remove wallpaper</button>${f('op','Panel opacity','range','max="40"')}${f('blur','Blur','range','max="40"')}${f('radius','Corner radius','range','max="32"')}${f('gap','Spacing','range','max="32"')}${f('scale','UI scale','range','min="80" max="130"')}
  ${f('still','Reduce motion','checkbox')}${f('h12','12-hour clock','checkbox')}${f('navtop','Phone navigation at top','checkbox')}${f('keep','Keep search history','checkbox')}${f('work','Work minutes','number','min="1"')}${f('brk','Break minutes','number','min="1"')}${f('key','Command key (with Ctrl)','text','maxlength="1"')}${f('def','Default search prefix','text')}
+ <label>Contacts, one per line: Name|Number<textarea rows="5" data-s="contacts">${esc(S.contacts)}</textarea></label>
+ ${f('cc','Country code for 10-digit numbers','text','maxlength="4"')}
  <label>Apps, one per line: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
  <label>Search providers: prefix|Name|URL with %s<textarea rows="6" data-s="providers">${esc(S.providers)}</textarea></label>
  <p>Widgets on this device</p>${L().map(w=>`<label><input type="checkbox" data-w="${w.id}" ${w.on?'checked':''}> ${W[w.id]}</label>`).join('')}
@@ -96,7 +120,7 @@ document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=
  else if(t.id==='go')return go();else if(t.id==='rs'){timer={left:0,end:0,brk:false};return tick()}
  else if(t.id==='auth')return window.auth?.();
  else if(t.id==='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='nebula.json';return l.click()}
- else if(t.id==='clr'){S.history=[];S.recent=[]}
+ else if(t.id==='clr'){S.history=[]}
  else if(t.id==='rst'){if(!confirm('Reset all settings and data on this device?'))return;localStorage.removeItem('neb');localStorage.removeItem('neb_uid');localStorage.removeItem('neb_wall');return location.reload()}
  else return;
  save();render()});
@@ -108,7 +132,8 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  else return;
  save();render()});
 document.addEventListener('input',e=>{if(e.target.dataset.k==='notes'){S.notes=e.target.value;save()}if(e.target.id==='pq'){sel=0;list()}});
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='search')search($('#q').value);else{S.tasks.push({...Object.fromEntries(new FormData(e.target)),done:false});save();render()}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='search')search($('#q').value);else if(e.target.id==='comm'){const d=new FormData(e.target);contact(e.submitter?.value||'call',d.get('who'),d.get('text'))}
+ else if(e.target.id==='add'){S.tasks.push({...Object.fromEntries(new FormData(e.target)),done:false,id:Date.now(),q:true});save();render();window.gsync?.()}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===S.key){e.preventDefault();return palette()}
  if(e.target.id==='q'&&e.key==='!'&&!e.target.value){e.preventDefault();return palette()}
  if(e.target.id==='pq'){if(e.key==='Enter'){e.preventDefault();run(sel)}if(e.key.startsWith('Arrow')){e.preventDefault();sel+=e.key==='ArrowDown'?1:-1;list()}}});
@@ -145,3 +170,10 @@ let autoFull=false;
 document.addEventListener('click',e=>{if(autoFull||S.fs===false||e.target.closest('a,#bFull,#search,input,select,textarea'))return;autoFull=true;document.documentElement.requestFullscreen?.().catch(()=>{})});
 document.addEventListener('fullscreenchange',()=>$('#bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
 document.addEventListener('input',e=>{if(e.target.id==='q'&&e.target.value==='!'){e.target.value='';palette()}});
+let sugT;
+document.addEventListener('input',e=>{if(e.target.id!=='q')return;clearTimeout(sugT);const v=e.target.value.trim();
+ const fill=l=>$('#hist').innerHTML=l.map(h=>`<option value="${esc(h)}">`).join('');
+ if(v.length<2||/^(!|wa |sms |call )/i.test(v))return fill(S.history);
+ sugT=setTimeout(async()=>{try{const l=await(await fetch('/api/suggest?q='+encodeURIComponent(v))).json();if($('#q').value.trim()===v)fill(l)}catch{}},200)});
+const act={task:'#add input',comm:'#comm input'}[new URLSearchParams(location.search).get('do')];
+if(act){$(act)?.scrollIntoView({block:'center'});$(act)?.focus()}

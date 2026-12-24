@@ -1,4 +1,3 @@
-
 :root{--a:#8fb8ff;--bg:#0c1030;--fg:#eef1ff;--panel:255,255,255;--op:.08;--blur:16px;--r:18px;--gap:16px}
 :root.light{--bg:#e8ecfb;--fg:#171a33;--op:.65}
 *{box-sizing:border-box}
@@ -64,3 +63,5 @@ button.hit{background:var(--a);color:#0c1030;transform:scale(.9)}
 #side:has(:focus-visible) .fav{display:block}
 }
 @media(min-width:651px) and (hover:hover){#side:hover summary,#side:hover a{gap:10px;font-size:15px}#side:hover .fav{display:block}}
+
+footer{margin-top:24px;font-size:12px;opacity:.7}footer a{color:var(--a)}#comm textarea{margin:8px 0}
