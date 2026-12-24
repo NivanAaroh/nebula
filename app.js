@@ -200,7 +200,7 @@ let autoFull=false;
 document.addEventListener('click',e=>{if(autoFull||S.fs===false||e.target.closest('a,[data-open],#bFull,#search,input,select,textarea'))return;autoFull=true;document.documentElement.requestFullscreen?.().catch(()=>{})});
 document.addEventListener('fullscreenchange',()=>$('#bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
 document.addEventListener('input',e=>{if(e.target.id==='q'&&e.target.value==='!'){e.target.value='';palette()}});
-const CHATS={wa:['WhatsApp','whatsapp://send','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','tg://resolve','https://web.telegram.org'],gm:['Google Messages','sms:','https://messages.google.com/web']};
+const CHATS={wa:['WhatsApp','whatsapp://','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','tg://resolve','https://web.telegram.org'],gm:['Google Messages','sms:','https://messages.google.com/web']};
 document.addEventListener('click',e=>{const k=e.target.closest('[data-open]')?.dataset.open;if(!k)return;
  const c=CHATS[k==='chat'?S.chat:k]||CHATS.wa,phone=/Android|iPhone|iPad/i.test(navigator.userAgent);
  location.assign(k==='call'?'tel:':k==='sms'?'sms:':phone?c[1]:c[2]||c[1])});
