@@ -42,17 +42,45 @@ function wall(){let w=$('#wall');if(!w){w=document.createElement('div');w.id='wa
 const L=()=>S[innerWidth<=650?'m':'d'];
 function save(){S.t=Date.now();try{localStorage.neb=JSON.stringify(S)}catch{}window.push?.()}
 const rows=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.length>2&&r[2]);
-const apps=()=>rows(S.apps).map(([c,n,u])=>({c,n,u}));
+const apps=()=>rows(S.apps).map(([c,n,u,p])=>({c,n,u,p}));
 const OS=/Android/i.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/i.test(navigator.userAgent)||/Mac/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'ios':'desktop';
-const G='com.google.android.';
-const NATIVE={'web.whatsapp.com':['com.whatsapp','whatsapp://app'],'chat.google.com':[G+'apps.dynamite'],'messages.google.com':[G+'apps.messaging','sms:'],'web.telegram.org':['org.telegram.messenger','tg://resolve'],
- 'youtube.com':[G+'youtube','youtube://'],'mail.google.com':[G+'gm','googlegmail://'],'maps.google.com':[G+'apps.maps','comgooglemaps://'],'drive.google.com':[G+'apps.docs','googledrive://'],
- 'docs.google.com':[G+'apps.docs.editors.docs'],'sheets.google.com':[G+'apps.docs.editors.sheets'],'calendar.google.com':[G+'calendar'],'meet.google.com':[G+'apps.tachyon'],'gemini.google.com':[G+'apps.bard'],
- 'linkedin.com':['com.linkedin.android','linkedin://'],'chatgpt.com':['com.openai.chatgpt'],'claude.ai':['com.anthropic.claude'],'perplexity.ai':['ai.perplexity.app.android'],'github.com':['com.github.android'],'naukri.com':['naukriApp.appModules.login']};
-function launch(u){const a=NATIVE[safe(u).split('/')[2].replace(/^www\./,'')];
- if(a&&OS==='android')return location.assign(`intent://open?p=${a[0]}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id='+a[0])};end`);
- if(a?.[1]&&OS==='ios')return location.assign(a[1]);
+const CATALOG={
+Social:'WhatsApp,web.whatsapp.com,com.whatsapp,whatsapp://app;Instagram,instagram.com,com.instagram.android,instagram://app;Facebook,facebook.com,com.facebook.katana,fb://;X,x.com,com.twitter.android,twitter://;Telegram,web.telegram.org,org.telegram.messenger,tg://resolve;Snapchat,snapchat.com,com.snapchat.android,snapchat://;LinkedIn,linkedin.com,com.linkedin.android,linkedin://;Reddit,reddit.com,com.reddit.frontpage,reddit://;Discord,discord.com,com.discord,discord://;Pinterest,pinterest.com,com.pinterest;Signal,signal.org,org.thoughtcrime.securesms',
+AI:'ChatGPT,chatgpt.com,com.openai.chatgpt;Claude,claude.ai,com.anthropic.claude;Gemini,gemini.google.com,@apps.bard;Perplexity,perplexity.ai,ai.perplexity.app.android;Copilot,copilot.microsoft.com,com.microsoft.copilot',
+Google:'Gmail,mail.google.com,@gm,googlegmail://;Drive,drive.google.com,@apps.docs,googledrive://;Docs,docs.google.com,@apps.docs.editors.docs;Sheets,sheets.google.com,@apps.docs.editors.sheets;Calendar,calendar.google.com,@calendar;Meet,meet.google.com,@apps.tachyon;Maps,maps.google.com,@apps.maps,comgooglemaps://;Photos,photos.google.com,@apps.photos;Google Chat,chat.google.com,@apps.dynamite;Messages,messages.google.com,@apps.messaging,sms:;Keep,keep.google.com,@keep;Translate,translate.google.com,@apps.translate',
+Entertainment:'YouTube,youtube.com,@youtube,youtube://;YouTube Music,music.youtube.com,@apps.youtube.music;Spotify,open.spotify.com,com.spotify.music,spotify://;Netflix,netflix.com,com.netflix.mediaclient;Prime Video,primevideo.com,com.amazon.avod.thirdpartyclient;JioHotstar,hotstar.com,in.startv.hotstar',
+Shopping:'Amazon,amazon.in,in.amazon.mShop.android.shopping;Flipkart,flipkart.com,com.flipkart.android;Myntra,myntra.com,com.myntra.android;Meesho,meesho.com,com.meesho.supply',
+Payments:'Google Pay,pay.google.com,@apps.nbu.paisa.user;PhonePe,phonepe.com,com.phonepe.app;Paytm,paytm.com,net.one97.paytm',
+'Food and travel':'Swiggy,swiggy.com,in.swiggy.android;Zomato,zomato.com,com.application.zomato;Uber,uber.com,com.ubercab;Ola,olacabs.com,com.olacabs.customer;IRCTC,irctc.co.in,cris.org.in.prs.ima',
+Work:'Outlook,outlook.live.com,com.microsoft.office.outlook;Teams,teams.microsoft.com,com.microsoft.teams;Zoom,zoom.us,us.zoom.videomeetings',
+Development:'GitHub,github.com,com.github.android;GitLab,gitlab.com;Stack Overflow,stackoverflow.com;LeetCode,leetcode.com;HackerRank,hackerrank.com',
+Career:'Naukri,naukri.com,naukriApp.appModules.login;Indeed,indeed.com,com.indeed.android.jobsearch',
+Learning:'Coursera,coursera.org,org.coursera.android;Khan Academy,khanacademy.org,org.khanacademy.android;Duolingo,duolingo.com,com.duolingo;NPTEL,nptel.ac.in'};
+const KNOWN=Object.entries(CATALOG).flatMap(([c,l])=>l.split(';').map(x=>{const[n,h,p,i]=x.split(',');return{c,n,h,p:p?.replace('@','com.google.android.'),i,u:'https://'+h}}));
+const host=u=>safe(u).split('/')[2].toLowerCase().replace(/^www\./,'');
+const known=u=>KNOWN.find(a=>a.h===host(u));
+const classify=(n,u)=>known(u)?.c||[['Learning',/learn|course|academy|\.edu|\.ac\./],['Shopping',/shop|store|mart|kart/],['Payments',/bank|pay|wallet/],['News',/news|times/],['Entertainment',/tv|music|video|game|stream/],['Development',/git|dev|code|api/],['Career',/job|career/]].find(([,r])=>r.test((n+' '+host(u)).toLowerCase()))?.[0]||'Other';
+function launch(u){const k=known(u),p=apps().find(a=>a.u===u)?.p||k?.p;
+ if(p&&OS==='android')return location.assign(`intent://open?p=${p}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent(location.origin+'/?nohelper=1')};end`);
+ if(k?.i&&OS==='ios')return location.assign(k.i);
  open_(u)}
+function appEditor(){const have=new Set(apps().map(a=>host(a.u)));
+ return `<p>Apps</p>${Object.keys(CATALOG).map(c=>`<details><summary>${c}</summary>${KNOWN.filter(a=>a.c===c).map(a=>`<label><input type="checkbox" data-app="${a.h}" ${have.has(a.h)?'checked':''}> ${a.n}</label>`).join('')}</details>`).join('')}
+ <details><summary>Add another app</summary><input id="appN" placeholder="Name" aria-label="Name"> <input id="appU" placeholder="Web address" aria-label="Web address"> <input id="appP" placeholder="Android package (optional)" aria-label="Android package"> <button id="appAdd">Add</button>
+ ${apps().filter(a=>!known(a.u)).map(a=>`<div class="drow"><span>${esc(a.n)} (${esc(a.c)})</span><button data-appx="${esc(a.u)}" aria-label="Remove">×</button></div>`).join('')}</details>`}
+function redraw(){const d=$('#set'),y=d.scrollTop,o=[...d.querySelectorAll('details')].map(x=>x.open);save();render();settings();d.querySelectorAll('details').forEach((x,i)=>x.open=o[i]);d.scrollTop=y}
+function dropApps(test){const gone=apps().filter(test).map(a=>a.u);S.apps=S.apps.split('\n').filter(l=>!gone.includes(l.split('|')[2]?.trim())).join('\n');S.dock=S.dock.filter(x=>!gone.includes(x))}
+const addApp=(c,n,u,p)=>S.apps+=`\n${c}|${n}|${u}${p?'|'+p:''}`;
+document.addEventListener('change',e=>{const h=e.target.dataset.app;if(!h)return;const a=KNOWN.find(x=>x.h===h);
+ if(e.target.checked)addApp(a.c,a.n,a.u);else dropApps(x=>host(x.u)===h);redraw()});
+document.addEventListener('click',e=>{const x=e.target.dataset.appx;
+ if(x){dropApps(a=>a.u===x);return redraw()}
+ if(e.target.id!=='appAdd')return;const clean=v=>v.replace(/[|\n]/g,'').trim(),n=clean($('#appN').value),p=clean($('#appP').value);let u=clean($('#appU').value);
+ if(!n||!/^[^\s]+\.[^\s]+$/.test(u))return alert('Enter a name and a web address.');
+ u=safe(u);try{new URL(u)}catch{return alert('That web address is not valid.')}
+ if(apps().some(a=>a.u===u))return alert('That app is already added.');
+ addApp(classify(n,u),n,u,/^[\w.]+$/.test(p)?p:'');redraw()});
+if(new URLSearchParams(location.search).has('nohelper')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('Install or update the Nebula Android app (version 1.2) to open apps directly.'),300)}
 function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(1));
  if(quick(v))return;
  const P=rows(S.providers),[k,...rest]=v.split(' ');let p=P.find(x=>x[0].toLowerCase()===k.toLowerCase()),q=rest.join(' ');
@@ -123,7 +151,8 @@ function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="
  <label>Default chat app <select data-s="chat">${Object.entries(CHATS).map(([k,c])=>`<option value="${k}" ${S.chat===k?'selected':''}>${c[0]}</option>`).join('')}</select></label>
  <label>Contacts, one per line: Name|Number<textarea rows="5" data-s="contacts">${esc(S.contacts)}</textarea></label>
  ${f('cc','Country code for 10-digit numbers','text','maxlength="4"')}
- <label>Apps, one per line: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
+ ${appEditor()}
+ <label>Advanced: edit the app list: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
  <label>Search providers: prefix|Name|URL with %s<textarea rows="6" data-s="providers">${esc(S.providers)}</textarea></label>
  <p>Widgets on this device</p>${L().map(w=>`<label><input type="checkbox" data-w="${w.id}" ${w.on?'checked':''}> ${W[w.id]}</label>`).join('')}
  <button id="exp">Export</button> <button id="clr">Clear history</button> <button id="rst">Reset this device</button> <label>Import a Nebula backup (nebula.json) <input type="file" id="imp" accept=".json"></label>`;d.querySelectorAll('input[data-s]:is([type=url],[type=text],[type=number]),textarea[data-s]').forEach(i=>i.insertAdjacentHTML('afterend',OK));d.open||d.showModal()}
