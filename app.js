@@ -61,15 +61,16 @@ const KNOWN=Object.entries(CATALOG).flatMap(([c,l])=>l.split(';').map(x=>{const[
 const host=u=>safe(u).split('/')[2].toLowerCase().replace(/^www\./,'');
 const known=u=>KNOWN.find(a=>a.h===host(u));
 const classify=(n,u)=>known(u)?.c||[['Education',/learn|course|academy|\.edu|\.ac\./],['Shopping',/shop|store|mart|kart/],['Payments',/bank|pay|wallet/],['News',/news|times/],['Entertainment',/tv|music|video|game|stream/],['Development',/git|dev|code|api/],['Career',/job|career/]].find(([,r])=>r.test((n+' '+host(u)).toLowerCase()))?.[0]||'Other';
-function launch(u){const k=known(u),p=apps().find(a=>a.u===u)?.p||k?.p;
- if(p&&OS==='android')return location.assign(`intent://open?p=${p}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent(location.origin+'/?nohelper=1')};end`);
+const intent=(q,back)=>`intent://open?${q}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent(back)};end`;
+function launch(u){const k=known(u),a=apps().find(x=>x.u===u),url=safe(u);
+ if(OS==='android')return location.assign(intent(new URLSearchParams({u:url,n:a?.n||k?.n||'',p:a?.p||k?.p||''}),url));
  if(k?.i&&OS==='ios')return location.assign(k.i);
  open_(u)}
 if(S.v!==3){S.apps=S.apps.replace(/^Learning\|/gm,'Education|');
  const have=new Set(apps().map(a=>host(a.u)));
  S.apps+=KNOWN.filter(a=>!have.has(a.h)).map(a=>`\n${a.c}|${a.n}|${a.u}`).join('');S.v=3}
 function appEditor(){const have=new Set(apps().map(a=>host(a.u)));
- return `<p>Apps</p>${Object.keys(CATALOG).map(c=>`<details><summary>${c}</summary>${KNOWN.filter(a=>a.c===c).map(a=>`<label><input type="checkbox" data-app="${a.h}" ${have.has(a.h)?'checked':''}> ${a.n}</label>`).join('')}</details>`).join('')}
+ return `${OS==='android'?'<p><button id="testApp">Test Android launcher</button></p>':''}<p>Apps</p>${Object.keys(CATALOG).map(c=>`<details><summary>${c}</summary>${KNOWN.filter(a=>a.c===c).map(a=>`<label><input type="checkbox" data-app="${a.h}" ${have.has(a.h)?'checked':''}> ${a.n}</label>`).join('')}</details>`).join('')}
  <details><summary>Add another app</summary><input id="appN" placeholder="Name" aria-label="Name"> <input id="appU" placeholder="Web address" aria-label="Web address"> <input id="appP" placeholder="Android package (optional)" aria-label="Android package"> <button id="appAdd">Add</button>
  ${apps().filter(a=>!known(a.u)).map(a=>`<div class="drow"><span>${esc(a.n)} (${esc(a.c)})</span><button data-appx="${esc(a.u)}" aria-label="Remove">×</button></div>`).join('')}</details>`}
 function redraw(){const d=$('#set'),y=d.scrollTop,o=[...d.querySelectorAll('details')].map(x=>x.open);save();render();settings();d.querySelectorAll('details').forEach((x,i)=>x.open=o[i]);d.scrollTop=y}
@@ -84,7 +85,8 @@ document.addEventListener('click',e=>{const x=e.target.dataset.appx;
  u=safe(u);try{new URL(u)}catch{return alert('That web address is not valid.')}
  if(apps().some(a=>a.u===u))return alert('That app is already added.');
  addApp(classify(n,u),n,u,/^[\w.]+$/.test(p)?p:'');redraw()});
-if(new URLSearchParams(location.search).has('nohelper')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('Install or update the Nebula Android app (version 1.2) to open apps directly.'),300)}
+document.addEventListener('click',e=>{if(e.target.id==='testApp')location.assign(intent('test=1',location.origin+'/?launcher=missing'))});
+if(new URLSearchParams(location.search).has('launcher')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('This browser could not reach Nebula Launcher. Install nebula-launcher-1.3.apk, then open this site in Chrome and test again.'),300)}
 function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(1));
  if(quick(v))return;
  const P=rows(S.providers),[k,...rest]=v.split(' ');let p=P.find(x=>x[0].toLowerCase()===k.toLowerCase()),q=rest.join(' ');
