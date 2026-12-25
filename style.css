@@ -134,3 +134,20 @@ body:not([data-edit]) .w h2{cursor:default;touch-action:auto}
 body[data-edit] .w{outline:1px dashed var(--a);cursor:grab}
 #bEdit{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E")}
 #bEdit[aria-pressed=true]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 12l5 5L20 6'/%3E%3C/svg%3E");background:var(--a);color:#0b0f2a}
+
+/* Surfaces and contrast */
+:root{color-scheme:dark;--surface:#141a3d;--field:#1f2752;--line:#4a5590;--text:#f2f4ff;--muted:#b9c0ea}
+:root.light{color-scheme:light;--surface:#ffffff;--field:#f2f4fd;--line:#c3c9e8;--text:#151936;--muted:#4b5278;--a:#3154c4!important}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:0 24px 64px #0008;padding:20px}
+dialog::backdrop{background:#05071599;backdrop-filter:blur(4px)}
+dialog input:not([type=checkbox],[type=range],[type=color]),dialog select,dialog textarea,dialog button{background:var(--field);color:var(--text);border:1px solid var(--line)}
+dialog ::placeholder{color:var(--muted);opacity:1}option{background:var(--field);color:var(--text)}
+dialog input[type=checkbox],dialog input[type=range]{accent-color:var(--a)}
+#set .tabs button[aria-selected=true]{background:var(--a);border-color:var(--a);color:#0b0f2a;font-weight:600}
+:root.light #set .tabs button[aria-selected=true],:root.light #search [type=submit]{color:#fff}
+#appQ{width:100%}.applist{max-height:45dvh;overflow:auto;margin:8px 0;border:1px solid var(--line);border-radius:12px}
+.arow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.arow i{position:relative;overflow:hidden;flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:var(--field);font-style:normal}
+.arow i img{position:absolute;inset:3px;width:24px;height:24px;background:#fff;border-radius:5px}
+.arow span{flex:1;min-width:0;display:flex;flex-direction:column}.arow small{color:var(--muted)}.arow input{width:22px;height:22px;min-height:0}
+@media(max-width:450px){#set .tabs{gap:4px}#set .tabs button{flex:1;padding:8px 4px;min-width:0}}
