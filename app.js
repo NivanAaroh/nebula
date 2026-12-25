@@ -20,7 +20,7 @@ const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.g
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites',system:'System',google:'Google today'};
 const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather': 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z', 'tasks': 'M9 11l3 3 8-8M20 12v7H4V5h11', 'notes': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', 'focus': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'comm': 'M4 5h16v11H8l-4 4z', 'links': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'system': 'M3 5h18v11H3zM8 20h8M12 16v4', 'google': 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
 if(!S.v){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
@@ -87,12 +87,17 @@ document.addEventListener('click',e=>{const x=e.target.dataset.appx;
  addApp(classify(n,u),n,u,/^[\w.]+$/.test(p)?p:'');redraw()});
 document.addEventListener('click',e=>{if(e.target.id==='testApp')location.assign(intent('test=1',location.origin+'/?launcher=missing'))});
 if(new URLSearchParams(location.search).has('launcher')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('This browser could not reach Nebula Launcher. Install nebula-launcher-1.3.apk, then open this site in Chrome and test again.'),300)}
+const BROWSERS={chrome:['Chrome','com.android.chrome','googlechromes://'],edge:['Edge','com.microsoft.emmx','microsoft-edge-https://'],brave:['Brave','com.brave.browser','brave://open-url?url='],firefox:['Firefox','org.mozilla.firefox','firefox://open-url?url='],samsung:['Samsung Internet','com.sec.android.app.sbrowser'],opera:['Opera','com.opera.browser']};
+function browse(u){const url=safe(u),b=BROWSERS[S.browser];
+ if(b&&OS==='android'&&!url.includes('#'))return location.assign(`intent://${url.replace(/^https?:\/\//i,'')}#Intent;scheme=${url.split(':')[0]};package=${b[1]};S.browser_fallback_url=${encodeURIComponent(url)};end`);
+ if(b?.[2]&&OS==='ios')return location.assign(b[2].endsWith('=')?b[2]+encodeURIComponent(url):b[2]+url.replace(/^https?:\/\//i,''));
+ open_(url)}
 function search(v){v=v.trim();if(!v)return;if(v[0]==='!')return palette(v.slice(1));
  if(quick(v))return;
  const P=rows(S.providers),[k,...rest]=v.split(' ');let p=P.find(x=>x[0].toLowerCase()===k.toLowerCase()),q=rest.join(' ');
- if(!p||!q){if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v))return open_(v);p=P.find(x=>x[0]===S.def)||P[0];q=v}
+ if(!p||!q){if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v))return browse(v);p=P.find(x=>x[0]===S.def)||P[0];q=v}
  if(S.keep){S.history=[v,...S.history.filter(x=>x!==v)].slice(0,30);save()}
- open_(p[2].replace('%s',()=>encodeURIComponent(q)))}
+ browse(p[2].replace('%s',()=>encodeURIComponent(q)))}
 const ART={note:'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',chat:'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5M8 11h8M8 14h5',send:'M21 3 3 10l7 3 3 7zM10 13l5-5',camera:'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',people:'M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M3 20c0-7 12-7 12 0M16 6a3 3 0 0 1 0 6M17 15c3 0 4 2 4 5',
 spark:'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z',mail:'M3 6h18v12H3zM3 7l9 7 9-7',folder:'M3 6h6l2 3h10v10H3z',doc:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',grid:'M4 4h16v16H4zM4 10h16M10 4v16',calendar:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',pin:'M12 21c-10-11-5-18 0-18s10 7 0 18M12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4',image:'M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15 8h.1',
 play:'M4 5h16v14H4zM10 9l5 3-5 3z',music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',bag:'M5 8h14l1 13H4zM9 10V7a3 3 0 0 1 6 0v3',wallet:'M4 6h15v3M4 6v13h17V9H4M16 14h2',food:'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M18 21V3c-4 2-5 8-3 12h3',car:'M5 17v-5l2-5h10l2 5v5zM5 12h14M7 17v3M17 17v3',code:'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',case:'M3 8h18v12H3zM9 8V4h6v4M3 13h18',book:'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c-6 6-6 12 0 18 6-6 6-12 0-18',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'};
@@ -125,7 +130,7 @@ function render(){for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id]);
  dock();
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
- side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}" data-id="${w.id}"><h2 draggable="true"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
+ side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
  tick();navigator.getBattery?.().then(b=>{const e=$('#bat');if(e){const show=()=>e.textContent=`Battery ${Math.round(b.level*100)}%${b.charging?', charging':''}${b.level===1&&b.charging?' (some browsers always report this)':''}`;show();b.onlevelchange=b.onchargingchange=show}})}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e)e.textContent=v};
  set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours()));
@@ -163,6 +168,7 @@ function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="
  ${f('accent','Accent','color')}${f('bg','Background image URL (direct https image link)','url')}<label>Or upload a wallpaper from this device <input type="file" id="wp" accept="image/*"></label><button id="nowall">Remove wallpaper</button>${f('op','Panel opacity','range','max="40"')}${f('blur','Blur','range','max="40"')}${f('radius','Corner radius','range','max="32"')}${f('gap','Spacing','range','max="32"')}${f('scale','UI scale','range','min="80" max="130"')}
  ${f('still','Reduce motion','checkbox')}${f('h12','12-hour clock','checkbox')}<label>App dock position <select data-s="dockPos">${['bottom','top'].map(p=>`<option value="${p}" ${dockPos()===p?'selected':''}>${p==='top'?'Top (navigation at bottom)':'Bottom (navigation at top)'}</option>`).join('')}</select></label>${f('keep','Keep search history','checkbox')}${f('work','Work minutes','number','min="1"')}${f('brk','Break minutes','number','min="1"')}${f('key','Command key (with Ctrl)','text','maxlength="1"')}${f('def','Default search prefix','text')}
  ${dockEditor()}
+ ${OS==='desktop'?'':`<label>Browser for searches <select data-s="browser">${[['','Current browser'],...Object.entries(BROWSERS).filter(([,b])=>OS==='android'||b[2]).map(([k,b])=>[k,b[0]])].map(([k,n])=>`<option value="${k}" ${S.browser===k?'selected':''}>${n}</option>`).join('')}</select></label>`}
  <label>Default chat app <select data-s="chat">${Object.entries(CHATS).map(([k,c])=>`<option value="${k}" ${S.chat===k?'selected':''}>${c[0]}</option>`).join('')}</select></label>
  <label>Contacts, one per line: Name|Number<textarea rows="5" data-s="contacts">${esc(S.contacts)}</textarea></label>
  ${f('cc','Country code for 10-digit numbers','text','maxlength="4"')}
@@ -170,7 +176,7 @@ function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="
  <label>Advanced: edit the app list: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
  <label>Search providers: prefix|Name|URL with %s<textarea rows="6" data-s="providers">${esc(S.providers)}</textarea></label>
  <p>Widgets on this device</p>${L().map(w=>`<label><input type="checkbox" data-w="${w.id}" ${w.on?'checked':''}> ${W[w.id]}</label>`).join('')}
- <button id="exp">Export</button> <button id="clr">Clear history</button> <button id="rst">Reset this device</button> <label>Import a Nebula backup (nebula.json) <input type="file" id="imp" accept=".json"></label>`;d.querySelectorAll('input[data-s]:is([type=url],[type=text],[type=number]),textarea[data-s]').forEach(i=>i.insertAdjacentHTML('afterend',OK));d.open||d.showModal()}
+ <button id="exp">Export</button> <button id="clr">Clear history</button> <button id="rst">Reset this device</button> <label>Import a Nebula backup (nebula.json) <input type="file" id="imp" accept=".json"></label>`;d.querySelectorAll('input[data-s]:is([type=url],[type=text],[type=number]),textarea[data-s]').forEach(i=>i.insertAdjacentHTML('afterend',OK));tabs(d);d.open||d.showModal()}
 document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=>x.id===t.closest('.w')?.dataset.id),a=t.closest('a[data-u]');
  if(d.f){e.preventDefault();S.fav=S.fav.includes(d.f)?S.fav.filter(x=>x!==d.f):[...S.fav,d.f]}
  else if(a){e.preventDefault();return launch(a.dataset.u)}
@@ -202,9 +208,18 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='sear
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===S.key){e.preventDefault();return palette()}
  if(e.target.id==='q'&&e.key==='!'&&!e.target.value){e.preventDefault();return palette()}
  if(e.target.id==='pq'){if(e.key==='Enter'){e.preventDefault();run(sel)}if(e.key.startsWith('Arrow')){e.preventDefault();sel+=e.key==='ArrowDown'?1:-1;list()}}});
-let drag;document.addEventListener('dragstart',e=>drag=e.target.closest?.('.w')?.dataset.id);
-document.addEventListener('dragover',e=>drag&&e.preventDefault());
-document.addEventListener('drop',e=>{const to=e.target.closest('.w')?.dataset.id,l=L();if(!drag||!to)return;e.preventDefault();const[x]=l.splice(l.findIndex(w=>w.id===drag),1);l.splice(l.findIndex(w=>w.id===to)+(to===drag?0:0),0,x);drag=null;save();render()});
+let drag;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.w h2');if(!h||e.target.closest('button')||e.button)return;drag={el:h.parentElement,x:e.clientX,y:e.clientY,on:false}});
+document.addEventListener('pointermove',e=>{if(!drag)return;const{el}=drag;if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+ drag.on=true;el.classList.add('drag');
+ if(e.clientY<90)scrollBy(0,-14);else if(e.clientY>innerHeight-110)scrollBy(0,14);
+ const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('.w');
+ if(!to||to===el){drag.last=null;return}if(to===drag.last)return;drag.last=to;
+ el.compareDocumentPosition(to)&Node.DOCUMENT_POSITION_FOLLOWING?to.after(el):to.before(el)});
+function drop(){if(!drag)return;const moved=drag.on;drag=null;if(!moved)return;
+ const order=[...$('#grid').children].map(x=>x.dataset.id),l=L();
+ l.sort((a,b)=>{const i=order.indexOf(a.id),j=order.indexOf(b.id);return(i<0?99:i)-(j<0?99:j)});save();render()}
+document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 const GLYPH={call:['Phone','M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'],sms:['Messages','M4 5h16v11H8l-4 4z'],chat:['Chat','M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5M8 11h8M8 14h5']};
 const SITES={wa:['WhatsApp','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','https://web.telegram.org']};
 function dockPos(){return S.dockPos||(S.navtop?'top':'bottom')}
@@ -275,3 +290,16 @@ const asked=new URLSearchParams(location.search).get('q');
 if(asked){history.replaceState(null,'',location.pathname);search(asked)}
 const act={task:'#add input',comm:'#dock button'}[new URLSearchParams(location.search).get('do')];
 if(act){$(act)?.scrollIntoView({block:'center'});$(act)?.focus()}
+
+let stab='General';
+function tabs(d){const look='theme accent bg wp nowall op blur radius gap scale still h12'.split(' '),app='apps providers chat contacts cc dockPos dockNew testApp appN'.split(' '),data='exp clr rst imp auth'.split(' ');
+ let g='General';
+ for(const el of [...d.children]){if(el.tagName==='H2'||el.id==='close')continue;
+  const x=el.matches('[data-s],[id]')?el:el.querySelector('[data-s],[id]'),k=x&&(x.dataset.s||x.id),t=el.textContent.trim();
+  if(look.includes(k))g='Appearance';else if(data.includes(k))g='Data';else if(app.includes(k)||/^App/.test(t)&&el.tagName==='P')g='Apps';else if(k||/^Widgets/.test(t))g='General';
+  el.dataset.g=g}
+ $('#close').insertAdjacentHTML('afterend',`<div class="tabs" role="tablist">${['General','Appearance','Apps','Data'].map(n=>`<button type="button" role="tab" data-tab="${n}">${n}</button>`).join('')}</div>`);
+ show_tab()}
+function show_tab(){for(const el of $('#set').querySelectorAll(':scope>[data-g]'))el.hidden=el.dataset.g!==stab;
+ for(const b of $('#set').querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===stab)}
+document.addEventListener('click',e=>{const n=e.target.dataset.tab;if(n){stab=n;show_tab()}});

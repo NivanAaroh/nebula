@@ -98,3 +98,7 @@ header button::before{width:20px;height:20px}
 }
 @media(max-width:650px){#dock a,#dock button{width:64px;flex:0 1 64px}}
 #side i:not(.neb) img,.tiles i:not(.neb) img{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+
+.w h2{touch-action:none;user-select:none;-webkit-user-select:none}.w.drag{opacity:.7;outline:2px dashed var(--a)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.tabs [aria-selected=true]{background:var(--a);color:#0b0f2a}
+#set [hidden]{display:none!important}
