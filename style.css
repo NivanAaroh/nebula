@@ -102,3 +102,14 @@ header button::before{width:20px;height:20px}
 .w h2{touch-action:none;user-select:none;-webkit-user-select:none}.w.drag{opacity:.7;outline:2px dashed var(--a)}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.tabs [aria-selected=true]{background:var(--a);color:#0b0f2a}
 #set [hidden]{display:none!important}
+
+/* 3D, drag and performance */
+.w{position:relative;transition:transform .15s ease-out,box-shadow .2s}
+.w::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(240px at var(--gx,50%) var(--gy,50%),#ffffff26,transparent);transition:opacity .2s}
+@media(hover:hover){.w:hover::after{opacity:1}.w:hover{box-shadow:0 22px 48px #0005}}
+body::before{translate:calc(var(--px,0)*-36px) calc(var(--py,0)*-36px)}
+#wall{inset:-20px;translate:calc(var(--px,0)*-16px) calc(var(--py,0)*-16px)}
+.w h2{cursor:grab}.w.drag{z-index:4;opacity:.92;scale:1.03;transition:none;cursor:grabbing;box-shadow:0 30px 60px #0007}
+.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.still .w::after{display:none}
+@media(pointer:coarse){body::before{animation:none}.w{backdrop-filter:blur(8px)}}

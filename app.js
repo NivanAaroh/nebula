@@ -50,7 +50,7 @@ AI:'ChatGPT,chatgpt.com,com.openai.chatgpt;Claude,claude.ai,com.anthropic.claude
 Google:'Gmail,mail.google.com,@gm,googlegmail://;Drive,drive.google.com,@apps.docs,googledrive://;Docs,docs.google.com,@apps.docs.editors.docs;Sheets,sheets.google.com,@apps.docs.editors.sheets;Calendar,calendar.google.com,@calendar;Meet,meet.google.com,@apps.tachyon;Maps,maps.google.com,@apps.maps,comgooglemaps://;Photos,photos.google.com,@apps.photos;Google Chat,chat.google.com,@apps.dynamite;Messages,messages.google.com,@apps.messaging,sms:;Keep,keep.google.com,@keep;Translate,translate.google.com,@apps.translate',
 Entertainment:'YouTube,youtube.com,@youtube,youtube://;YouTube Music,music.youtube.com,@apps.youtube.music;Spotify,open.spotify.com,com.spotify.music,spotify://;Netflix,netflix.com,com.netflix.mediaclient;Prime Video,primevideo.com,com.amazon.avod.thirdpartyclient;JioHotstar,hotstar.com,in.startv.hotstar',
 Shopping:'Amazon,amazon.in,in.amazon.mShop.android.shopping;Flipkart,flipkart.com,com.flipkart.android;Myntra,myntra.com,com.myntra.android;Meesho,meesho.com,com.meesho.supply',
-Payments:'Google Pay,pay.google.com,@apps.nbu.paisa.user;PhonePe,phonepe.com,com.phonepe.app;Paytm,paytm.com,net.one97.paytm',
+Payments:'Google Pay,pay.google.com,@apps.nbu.paisa.user;PhonePe,phonepe.com,com.phonepe.app;Samsung Wallet (Pay),samsung.com,com.samsung.android.spay;Google Wallet,wallet.google.com,@apps.walletnfcrel;BHIM,bhimupi.org.in,in.org.npci.upiapp;CRED,cred.club,com.dreamplug.androidapp;PayPal,paypal.com,com.paypal.android.p2pmobile;MobiKwik,mobikwik.com,com.mobikwik_new;Freecharge,freecharge.in,com.freecharge.android;Paytm,paytm.com,net.one97.paytm',
 'Food and travel':'Swiggy,swiggy.com,in.swiggy.android;Zomato,zomato.com,com.application.zomato;Uber,uber.com,com.ubercab;Ola,olacabs.com,com.olacabs.customer;IRCTC,irctc.co.in,cris.org.in.prs.ima',
 Work:'Outlook,outlook.live.com,com.microsoft.office.outlook;Teams,teams.microsoft.com,com.microsoft.teams;Zoom,zoom.us,us.zoom.videomeetings;Slack,slack.com;Notion,notion.so;Trello,trello.com;Jira,atlassian.com;Asana,asana.com;Figma,figma.com;Canva,canva.com;Dropbox,dropbox.com;OneDrive,onedrive.live.com',
 Development:'GitHub,github.com,com.github.android;GitLab,gitlab.com;Stack Overflow,stackoverflow.com;LeetCode,leetcode.com;HackerRank,hackerrank.com;Vercel,vercel.com;Netlify,netlify.com;Supabase,supabase.com;Firebase,console.firebase.google.com;Google Cloud,console.cloud.google.com;AWS,aws.amazon.com;Azure,portal.azure.com;Databricks,databricks.com;Snowflake,snowflake.com;Kaggle,kaggle.com;Colab,colab.research.google.com;Docker Hub,hub.docker.com;npm,npmjs.com;PyPI,pypi.org;MDN,developer.mozilla.org;Postman,postman.com;Replit,replit.com;CodePen,codepen.io',
@@ -66,9 +66,11 @@ function launch(u){const k=known(u),a=apps().find(x=>x.u===u),url=safe(u);
  if(OS==='android')return location.assign(intent(new URLSearchParams({u:url,n:a?.n||k?.n||'',p:a?.p||k?.p||''}),url));
  if(k?.i&&OS==='ios')return location.assign(k.i);
  open_(u)}
-if(S.v!==3){S.apps=S.apps.replace(/^Learning\|/gm,'Education|');
+if(S.v<3){S.apps=S.apps.replace(/^Learning\|/gm,'Education|');
  const have=new Set(apps().map(a=>host(a.u)));
  S.apps+=KNOWN.filter(a=>!have.has(a.h)).map(a=>`\n${a.c}|${a.n}|${a.u}`).join('');S.v=3}
+if(S.v<4){const have=new Set(apps().map(a=>host(a.u)));
+ S.apps+=KNOWN.filter(a=>a.c==='Payments'&&!have.has(a.h)).map(a=>`\n${a.c}|${a.n}|${a.u}`).join('');S.v=4}
 function appEditor(){const have=new Set(apps().map(a=>host(a.u)));
  return `${OS==='android'?'<p><button id="testApp">Test Android launcher</button></p>':''}<p>Apps</p>${Object.keys(CATALOG).map(c=>`<details><summary>${c}</summary>${KNOWN.filter(a=>a.c===c).map(a=>`<label><input type="checkbox" data-app="${a.h}" ${have.has(a.h)?'checked':''}> ${a.n}</label>`).join('')}</details>`).join('')}
  <details><summary>Add another app</summary><input id="appN" placeholder="Name" aria-label="Name"> <input id="appU" placeholder="Web address" aria-label="Web address"> <input id="appP" placeholder="Android package (optional)" aria-label="Android package"> <button id="appAdd">Add</button>
@@ -209,17 +211,38 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
  if(e.target.id==='q'&&e.key==='!'&&!e.target.value){e.preventDefault();return palette()}
  if(e.target.id==='pq'){if(e.key==='Enter'){e.preventDefault();run(sel)}if(e.key.startsWith('Arrow')){e.preventDefault();sel+=e.key==='ArrowDown'?1:-1;list()}}});
 let drag;
-document.addEventListener('pointerdown',e=>{const h=e.target.closest('.w h2');if(!h||e.target.closest('button')||e.button)return;drag={el:h.parentElement,x:e.clientX,y:e.clientY,on:false}});
-document.addEventListener('pointermove',e=>{if(!drag)return;const{el}=drag;if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
- drag.on=true;el.classList.add('drag');
- if(e.clientY<90)scrollBy(0,-14);else if(e.clientY>innerHeight-110)scrollBy(0,14);
- const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('.w');
- if(!to||to===el){drag.last=null;return}if(to===drag.last)return;drag.last=to;
- el.compareDocumentPosition(to)&Node.DOCUMENT_POSITION_FOLLOWING?to.after(el):to.before(el)});
-function drop(){if(!drag)return;const moved=drag.on;drag=null;if(!moved)return;
- const order=[...$('#grid').children].map(x=>x.dataset.id),l=L();
- l.sort((a,b)=>{const i=order.indexOf(a.id),j=order.indexOf(b.id);return(i<0?99:i)-(j<0?99:j)});save();render()}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.w');if(!el||e.button||!e.isPrimary||e.target.closest('button,input,textarea,select,a,label'))return;
+ const r=el.getBoundingClientRect();drag={el,x:e.clientX,y:e.clientY,gx:e.clientX-r.left,gy:e.clientY-r.top,title:!!e.target.closest('h2'),armed:false,on:false};
+ drag.timer=setTimeout(()=>{if(drag){drag.armed=true;lift();navigator.vibrate?.(30)}},350)});
+function lift(){drag.el.style.transform='';drag.el.classList.add('drag');document.body.classList.add('dragging');getSelection().removeAllRanges()}
+function follow(x,y){const{el,gx,gy}=drag;el.style.translate='';const r=el.getBoundingClientRect();el.style.translate=`${x-gx-r.left}px ${y-gy-r.top}px`}
+function reorder(el,to){const all=[...$('#grid').children],old=new Map(all.map(c=>[c,c.getBoundingClientRect()]));
+ el.compareDocumentPosition(to)&Node.DOCUMENT_POSITION_FOLLOWING?to.after(el):to.before(el);
+ if(S.still)return;for(const c of all){if(c===el)continue;const o=old.get(c),n=c.getBoundingClientRect();if(o.left!==n.left||o.top!==n.top)c.animate([{translate:`${o.left-n.left}px ${o.top-n.top}px`},{translate:'0 0'}],{duration:220,easing:'ease-out'})}}
+document.addEventListener('pointermove',e=>{if(!drag)return;
+ if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+  if(!drag.armed){clearTimeout(drag.timer);if(!drag.title){drag=null;return}lift()}drag.on=true}
+ if(e.clientY<90)scrollBy(0,-12);else if(e.clientY>innerHeight-110)scrollBy(0,12);
+ const to=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest('.w')).find(x=>x&&x!==drag.el);
+ if(!to)drag.last=null;else if(to!==drag.last){drag.last=to;reorder(drag.el,to)}
+ follow(e.clientX,e.clientY)});
+function drop(){if(!drag)return;const{el,on,timer}=drag;clearTimeout(timer);drag=null;el.classList.remove('drag');el.style.translate='';document.body.classList.remove('dragging');if(!on)return;
+ const order=[...$('#grid').children].map(x=>x.dataset.id),l=L(),at=id=>order.includes(id)?order.indexOf(id):99;
+ l.sort((a,b)=>at(a.id)-at(b.id));save();render()}
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
+document.addEventListener('touchmove',e=>{if(drag&&(drag.armed||drag.title))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(drag?.armed)e.preventDefault()});
+// 3D tilt and parallax, mouse only
+const calm=matchMedia('(prefers-reduced-motion:reduce)');let tilted,raf,mouse;
+const flat=()=>{if(tilted)tilted.style.transform='';tilted=null};
+document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||S.still||calm.matches)return;mouse=e;raf??=requestAnimationFrame(()=>{raf=null;
+ const{clientX:x,clientY:y,target}=mouse,px=x/innerWidth-.5,py=y/innerHeight-.5,st=document.documentElement.style;
+ st.setProperty('--px',px.toFixed(3));st.setProperty('--py',py.toFixed(3));
+ const el=target.closest?.('.w');if(tilted!==el)flat();if(!el||drag||el.contains(document.activeElement))return flat();
+ const r=el.getBoundingClientRect(),dx=(x-r.left)/r.width-.5,dy=(y-r.top)/r.height-.5,max=r.width>600?3:7;
+ tilted=el;el.style.transform=`perspective(900px) rotateX(${(-dy*max).toFixed(2)}deg) rotateY(${(dx*max).toFixed(2)}deg) translateZ(6px)`;
+ el.style.setProperty('--gx',(dx+.5)*100+'%');el.style.setProperty('--gy',(dy+.5)*100+'%')})});
+document.documentElement.addEventListener('pointerleave',flat);
 const GLYPH={call:['Phone','M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'],sms:['Messages','M4 5h16v11H8l-4 4z'],chat:['Chat','M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5M8 11h8M8 14h5']};
 const SITES={wa:['WhatsApp','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','https://web.telegram.org']};
 function dockPos(){return S.dockPos||(S.navtop?'top':'bottom')}
