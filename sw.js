@@ -1,4 +1,4 @@
-const C = 'neb-v7';
+const CACHE_NAME = 'neb-v8';
 
 const FILES = [
   './',
@@ -7,57 +7,72 @@ const FILES = [
   'sync.js',
   'google.js',
   'config.js',
-  'site.webmanifest'
+  'site.webmanifest' // Change to 'favicon/site.webmanifest' if that's where it lives
 ];
 
-self.addEventListener('install', e => {
+self.addEventListener('install', event => {
   self.skipWaiting();
-  e.waitUntil(
-    caches.open(C).then(c =>
-      // 'reload' skips the browser's HTTP cache, so old copies aren't re-saved
-      c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =>
+      cache.addAll(FILES.map(file => new Request(file, { cache: 'reload' })))
     )
   );
 });
 
-self.addEventListener('fetch', e => {
-  const r = e.request;
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  const url = new URL(req.url);
 
   if (
-    r.method !== 'GET' ||
-    new URL(r.url).origin !== location.origin ||
-    new URL(r.url).pathname.startsWith('/api/')
-  ) return;
+    req.method !== 'GET' ||
+    url.origin !== location.origin ||
+    url.pathname.startsWith('/api/')
+  ) {
+    return;
+  }
 
-  // Serve from cache at once, refresh in the background.
-  const net = fetch(r).then(res => {
-    const copy = res.clone();
+  // Cache-key on pathname so query strings don't fragment entries,
+  // while still keeping the original request for background refresh.
+  const cacheKey = new Request(url.pathname, { method: 'GET' });
 
-    if (res.ok) {
-      e.waitUntil(
-        caches.open(C).then(c => c.put(r, copy))
-      );
-    }
+  const refresh = fetch(req)
+    .then(async res => {
+      if (res.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(cacheKey, res.clone());
+      }
+      return res;
+    })
+    .catch(() => null);
 
-    return res;
-  });
-
-  e.respondWith(
-    caches.match(r, { ignoreSearch: true }).then(hit => {
+  event.respondWith(
+    caches.match(cacheKey).then(async hit => {
       if (hit) {
-        e.waitUntil(net.catch(() => {}));
+        event.waitUntil(refresh);
         return hit;
       }
 
-      return net;
+      const netRes = await refresh;
+      if (netRes) return netRes;
+
+      return new Response('Offline', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
     })
   );
 });
 
-self.addEventListener('activate', e =>
-  e.waitUntil(
+self.addEventListener('activate', event => {
+  event.waitUntil(
     caches.keys()
-      .then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))
+      .then(keys =>
+        Promise.all(
+          keys
+            .filter(key => key !== CACHE_NAME)
+            .map(key => caches.delete(key))
+        )
+      )
       .then(() => self.clients.claim())
-  )
-);
+  );
+});
