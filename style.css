@@ -107,8 +107,8 @@ header button::before{width:20px;height:20px}
 .w{position:relative;transition:transform .15s ease-out,box-shadow .2s}
 .w::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(240px at var(--gx,50%) var(--gy,50%),#ffffff26,transparent);transition:opacity .2s}
 @media(hover:hover){.w:hover::after{opacity:1}.w:hover{box-shadow:0 22px 48px #0005}}
-body::before{translate:calc(var(--px,0)*-36px) calc(var(--py,0)*-36px)}
-#wall{inset:-20px;translate:calc(var(--px,0)*-16px) calc(var(--py,0)*-16px)}
+body::before{translate:none}
+#wall{inset:-20px;}
 .w h2{cursor:grab}.w.drag{z-index:4;opacity:.92;scale:1.03;transition:none;cursor:grabbing;box-shadow:0 30px 60px #0007}
 .dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .still .w::after{display:none}
@@ -158,3 +158,13 @@ header button::before{width:20px;height:20px}
 #bDone{position:fixed;z-index:7;right:16px;bottom:calc(120px + env(safe-area-inset-bottom));background:var(--a);color:#0b0f2a;font-weight:600;border-radius:99px;padding:10px 22px}
 #bDone[hidden]{display:none}
 .docklist{max-height:30dvh}#dockQ{width:100%;margin-top:8px}
+/* Performance: no live blur behind scrolling or animating content */
+#side,.w,#search,#dock{backdrop-filter:none!important}
+.w,#search,#dock{background:color-mix(in srgb,var(--surface) 82%,transparent)}
+.w{contain:paint}
+:root:not([data-lite="1"]) #dock{backdrop-filter:blur(16px)!important}
+:root[data-lite="1"] body::before{animation:none}
+:root[data-lite="1"] .w{box-shadow:0 4px 12px #0003;transition:none}
+:root[data-lite="1"] .w::after{display:none}
+body::before{will-change:transform}
+.arow{content-visibility:auto;contain-intrinsic-size:auto 48px}
