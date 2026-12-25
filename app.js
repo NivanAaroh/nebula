@@ -6,7 +6,7 @@ function quote(n){const e=document.querySelector('#quote')||Object.assign(docume
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const safe=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
-const open_=u=>location.assign(safe(u));
+const open_=u=>S.newTab&&navigator.userActivation?.isActive!==false?void window.open(safe(u),'_blank','noopener'):location.assign(safe(u));
 const P=`g|Google|https://www.google.com/search?q=%s
 yt|YouTube|https://www.youtube.com/results?search_query=%s
 gh|GitHub|https://github.com/search?q=%s
@@ -25,7 +25,7 @@ const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.g
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites',system:'System',google:'Google today'};
 const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather': 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z', 'tasks': 'M9 11l3 3 8-8M20 12v7H4V5h11', 'notes': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', 'focus': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'comm': 'M4 5h16v11H8l-4 4z', 'links': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'system': 'M3 5h18v11H3zM8 20h8M12 16v4', 'google': 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
 if(!S.v){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
@@ -36,7 +36,8 @@ function contact(mode,who,text=''){const c=people().find(p=>p[0].toLowerCase()==
  let n=(c?c[1]:who).replace(/[^\d+]/g,'');if(n.replace('+','').length<3)return alert('Enter a phone number or a saved contact name.');
  if(n.length===10&&!n.startsWith('+'))n='+'+S.cc+n;
  const t=encodeURIComponent(text);
- location.assign(mode==='call'?'tel:'+n:mode==='sms'?'sms:'+n+(t?'?body='+t:''):'https://wa.me/'+n.replace('+','')+(t?'?text='+t:''))}
+ if(mode==='wa')return open_('https://wa.me/'+n.replace('+','')+(t?'?text='+t:''));
+ location.assign(mode==='call'?'tel:'+n:'sms:'+n+(t?'?body='+t:''))}
 function quick(v){const m=v.match(/^(wa|sms|call)\s+(.+)$/i);if(!m)return false;const rest=m[2];
  const c=people().sort((a,b)=>b[0].length-a[0].length).find(p=>(rest.toLowerCase()+' ').startsWith(p[0].toLowerCase()+' '));
  const who=c?c[0]:rest.match(/^\+?[\d()-]{5,}/)?.[0];if(!who)return false;
@@ -74,7 +75,7 @@ const known=u=>KNOWN.find(a=>a.h===host(u));
 const classify=(n,u)=>known(u)?.c||[['Education',/learn|course|academy|\.edu|\.ac\./],['Shopping',/shop|store|mart|kart/],['Payments',/bank|pay|wallet/],['News',/news|times/],['Entertainment',/tv|music|video|game|stream/],['Development',/git|dev|code|api/],['Career',/job|career/]].find(([,r])=>r.test((n+' '+host(u)).toLowerCase()))?.[0]||'Other';
 const intent=(q,back)=>`intent://open?${q}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent(back)};end`;
 function launch(u){const k=known(u),a=apps().find(x=>x.u===u),url=safe(u);
- if(OS==='android')return location.assign(intent(new URLSearchParams({u:url,n:a?.n||k?.n||'',p:a?.p||k?.p||''}),url));
+ if(OS==='android'&&S.launcher)return location.assign(intent(new URLSearchParams({u:url,n:a?.n||k?.n||'',p:a?.p||k?.p||''}),url));
  if(k?.i&&OS==='ios')return location.assign(k.i);
  open_(u)}
 if(S.v<3){S.apps=S.apps.replace(/^Learning\|/gm,'Education|');
@@ -169,17 +170,31 @@ const body={
  notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
  focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
  google:()=>window.gview?.()||'Loading.',
- links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean);return `<div class="tiles">${f(S.fav).map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${logo(x)}${esc(x.n)}</a>`).join('')||'Star an app to pin it here.'}</div>`},
+ links:()=>favMain(),
  system:()=>`<div id="sys"></div>${/Android/i.test(navigator.userAgent)?'<button type="button" id="native">NFC, Wi-Fi, RAM and more</button>':''}`};
-function render(){for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id]);
+// Favorite groups. Assumption: names are stripped of markup characters because they become widget titles and ids.
+const cleanG=s=>String(s??'').replace(/[<>&"'|]/g,'').trim().slice(0,30);
+const favGroup=u=>cleanG(S.favGroup[u]);
+function favApps(){const a=apps();return S.fav.map(u=>a.find(x=>x.u===u)).filter(Boolean)}
+const favGroups=()=>[...new Set(favApps().map(x=>favGroup(x.u)).filter(Boolean))];
+const tiles=l=>`<div class="tiles">${l.map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${logo(x)}${esc(x.n)}</a>`).join('')}</div>`;
+function favMain(){const all=favApps();if(!all.length)return '<div class="tiles">Star an app to pin it here.</div>';
+ const loose=all.filter(x=>!favGroup(x.u));
+ return (loose.length?tiles(loose):'')+favGroups().filter(g=>!S.favSplit.includes(g)).map(g=>`<div class="fgroup"><h3>${g}<button type="button" data-split="${g}" title="Show as its own card" aria-label="Split ${g} into its own card">⇱</button></h3>${tiles(all.filter(x=>favGroup(x.u)===g))}</div>`).join('')}
+const favCard=g=>`<button type="button" class="merge" data-merge="${g}">Merge into Favorites</button>${tiles(favApps().filter(x=>favGroup(x.u)===g))}`;
+function syncFav(){for(const id in W)if(id.startsWith('fav:')){delete W[id];delete ICO[id]}
+ for(const g of favGroups())if(S.favSplit.includes(g)){W['fav:'+g]=g;ICO['fav:'+g]=ICO.links}}
+function favEditor(){const l=favApps();return `<div id="favBox"><p>Favorite groups (type the same name to group apps)</p>${l.map(x=>`<div class="drow"><span>${esc(x.n)}</span><input data-fg="${esc(x.u)}" value="${esc(favGroup(x.u))}" placeholder="Group" aria-label="Group for ${esc(x.n)}"></div>`).join('')||'<p>Star an app first.</p>'}</div>`}
+function render(){syncFav();for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id]);
  for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.id===id))S[k].push({id,s:1,on:true});
+ for(const k of['d','m'])for(const w of S[k])w.h??=false;
  const r=document.documentElement,st=r.style;
  r.dataset.lite=LITE?'1':'';r.className=(S.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':''))+(S.still?' still':'');
  document.body.className=(S.still?'still ':'')+(dockPos()==='top'?'dtop':'dbottom');
  dock();
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
- side();const grid=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
+ side();const grid=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}${w.h?' row':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button> <button data-or aria-label="Switch orientation" aria-pressed="${!!w.h}">⇆</button></span></h2><div class="wb">${body[w.id]?body[w.id]():favCard(w.id.slice(4))}</div></article>`).join('');
  if(grid!==gridHtml){$('#grid').innerHTML=gridHtml=grid;window.paintSys?.()}
  window.fxSync?.();tick()}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e&&e.textContent!==String(v))e.textContent=v};
@@ -219,12 +234,13 @@ function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="
  <label>Background effect <select data-s="fx">${['auto','clear','stars','cloudy','fog','rain','snow','storm','off'].map(v=>`<option value="${v}" ${S.fx===v?'selected':''}>${v==='auto'?'Match my weather':v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label>
  <label>Theme <select data-s="theme">${[['','System'],['dark','Dark'],['light','Light']].map(([v,n])=>`<option value="${v}" ${S.theme===v?'selected':''}>${n}</option>`).join('')}</select></label>
  ${f('accent','Accent','color')}${f('bg','Background image URL (direct https image link)','url')}<label>Or upload a wallpaper from this device <input type="file" id="wp" accept="image/*"></label><button id="nowall">Remove wallpaper</button>${f('op','Panel opacity','range','max="40"')}${f('blur','Blur','range','max="40"')}${f('radius','Corner radius','range','max="32"')}${f('gap','Spacing','range','max="32"')}${f('scale','UI scale','range','min="80" max="130"')}
- ${f('still','Reduce motion','checkbox')}${f('h12','12-hour clock','checkbox')}<label>App dock position <select data-s="dockPos">${['bottom','top'].map(p=>`<option value="${p}" ${dockPos()===p?'selected':''}>${p==='top'?'Top (navigation at bottom)':'Bottom (navigation at top)'}</option>`).join('')}</select></label>${f('keep','Keep search history','checkbox')}${f('work','Work minutes','number','min="1"')}${f('brk','Break minutes','number','min="1"')}${f('key','Command key (with Ctrl)','text','maxlength="1"')}${f('def','Default search prefix','text')}
+ ${f('newTab','Open links in a new tab','checkbox')}${OS==='android'?f('launcher','Open apps with Nebula Launcher','checkbox'):''}${f('still','Reduce motion','checkbox')}${f('h12','12-hour clock','checkbox')}<label>App dock position <select data-s="dockPos">${['bottom','top'].map(p=>`<option value="${p}" ${dockPos()===p?'selected':''}>${p==='top'?'Top (navigation at bottom)':'Bottom (navigation at top)'}</option>`).join('')}</select></label>${f('keep','Keep search history','checkbox')}${f('work','Work minutes','number','min="1"')}${f('brk','Break minutes','number','min="1"')}${f('key','Command key (with Ctrl)','text','maxlength="1"')}${f('def','Default search prefix','text')}
  ${dockEditor()}
  ${OS==='desktop'?'':`<label>Browser for searches <select data-s="browser">${[['','Current browser'],...Object.entries(BROWSERS).filter(([,b])=>OS==='android'||b[2]).map(([k,b])=>[k,b[0]])].map(([k,n])=>`<option value="${k}" ${S.browser===k?'selected':''}>${n}</option>`).join('')}</select></label>`}
  <label>Default chat app <select data-s="chat">${Object.entries(CHATS).map(([k,c])=>`<option value="${k}" ${S.chat===k?'selected':''}>${c[0]}</option>`).join('')}</select></label>
  <label>Contacts, one per line: Name|Number<textarea rows="5" data-s="contacts">${esc(S.contacts)}</textarea></label>
  ${f('cc','Country code for 10-digit numbers','text','maxlength="4"')}
+ ${favEditor()}
  ${appEditor()}
  <label>Advanced: edit the app list: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
  <label>Search providers: prefix|Name|URL with %s<textarea rows="6" data-s="providers">${esc(S.providers)}</textarea></label>
@@ -235,6 +251,9 @@ document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=
  else if(a){e.preventDefault();return launch(a.dataset.u)}
  else if(d.mv){const l=L(),i=l.indexOf(w),j=i+ +d.mv;if(l[j])[l[i],l[j]]=[l[j],l[i]]}
  else if('min'in d)w.min=!w.min;
+ else if('or'in d)w.h=!w.h;
+ else if(d.split)S.favSplit=[...new Set([...S.favSplit,d.split])];
+ else if(d.merge)S.favSplit=S.favSplit.filter(x=>x!==d.merge);
  else if(w?.min&&t.closest('h2'))w.min=false;
  else if('sz'in d)w.s=w.s===1?2:w.s===2?4:1;
  else if(d.x)S.tasks.splice(d.x,1);
@@ -252,6 +271,7 @@ document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=
 document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  if(d.s)S[d.s]=t.type==='checkbox'?t.checked:['range','number'].includes(t.type)?+t.value:t.value;
  else if(d.w)L().find(x=>x.id===d.w).on=t.checked;else if(d.c)S.tasks[d.c].done=t.checked;
+ else if(d.fg){S.favGroup={...S.favGroup,[d.fg]:cleanG(t.value)}}
  else if(d.k==='city'){S.city=t.value;save();return weather()}
  else if(t.id==='imp'){try{const j=JSON.parse(await t.files[0].text());for(const k in DEF)if(typeof j[k]===typeof DEF[k])S[k]=j[k]}catch{return alert('That file is not a Nebula export.')}}
  else return;
@@ -374,7 +394,7 @@ const act={task:'#add input',comm:'#dock button'}[new URLSearchParams(location.s
 if(act){$(act)?.scrollIntoView({block:'center'});$(act)?.focus()}
 
 let stab='General';
-function tabs(d){const look='fx theme accent bg wp nowall op blur radius gap scale still h12'.split(' '),app='apps providers chat contacts cc dockPos dockBox testApp appBox appN'.split(' '),data='exp clr rst imp auth'.split(' ');
+function tabs(d){const look='fx theme accent bg wp nowall op blur radius gap scale still h12'.split(' '),app='apps providers chat contacts cc dockPos dockBox testApp appBox appN favBox'.split(' '),data='exp clr rst imp auth'.split(' ');
  let g='General';
  for(const el of [...d.children]){if(el.tagName==='H2'||el.id==='close')continue;
   const x=el.matches('[data-s],[id]')?el:el.querySelector('[data-s],[id]'),k=x&&(x.dataset.s||x.id),t=el.textContent.trim();
@@ -455,10 +475,9 @@ window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,cols=
   const weight=columns.map(c=>Math.max(...c.map(el=>el.classList.contains('s2')?1.4:1))),total=weight.reduce((a,v)=>a+v,0);
   let x=0;const done=columns.map((c,i)=>{const w=(W-gap*(k-1))*weight[i]/total;for(const el of c)place(el,x,0,w);x+=w+gap;const h=c.map(el=>el.offsetHeight);return{c,h,sum:h.reduce((a,v)=>a+v,0)+gap*(c.length-1)}});
   const tall=Math.max(...done.map(d=>d.sum));
-  for(const{c,h,sum}of done){const grow=c.filter(el=>!el.classList.contains('min')),add=(tall-sum)/(grow.length||1);let y=top;
-   c.forEach((el,i)=>{const height=h[i]+(grow.includes(el)?add:0);el.style.top=y+'px';el.style.height=height+'px';y+=height+gap})}
+  for(const{c,h}of done){let y=top;c.forEach((el,i)=>{el.style.top=y+'px';y+=h[i]+gap})}
   top+=tall+gap};
- let run=[];for(const el of all){if(cols>1&&el.classList.contains('s4')){band(run);run=[];place(el,0,top,W);top+=el.offsetHeight+gap}else run.push(el)}
+ let run=[];for(const el of all){if(cols>1&&el.matches('.s4, .row')){band(run);run=[];place(el,0,top,W);top+=el.offsetHeight+gap}else run.push(el)}
  band(run);grid.style.height=Math.max(0,top-gap)+'px'};
 const full=window.pack;let sig='',queued=0,width=0;
 const measure=()=>[...grid.children].map(el=>{let h=el.className;for(const c of el.children)h+=','+c.offsetHeight;return el.dataset.id+h}).join(';');
