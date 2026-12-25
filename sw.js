@@ -1,5 +1,5 @@
 
-const C = 'neb-v5';
+const C = 'neb-v6';
 
 self.addEventListener('install', e =>
   e.waitUntil(
