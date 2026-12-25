@@ -225,6 +225,7 @@ function lift(){drag.el.style.transform='';drag.el.classList.add('drag');documen
 function follow(x,y){const{el,gx,gy}=drag;el.style.translate='';const r=el.getBoundingClientRect();el.style.translate=`${x-gx-r.left}px ${y-gy-r.top}px`}
 function reorder(el,to){const all=[...$('#grid').children],old=new Map(all.map(c=>[c,c.getBoundingClientRect()]));
  el.compareDocumentPosition(to)&Node.DOCUMENT_POSITION_FOLLOWING?to.after(el):to.before(el);
+ window.pack?.();
  if(S.still)return;for(const c of all){if(c===el)continue;const o=old.get(c),n=c.getBoundingClientRect();if(o.left!==n.left||o.top!==n.top)c.animate([{translate:`${o.left-n.left}px ${o.top-n.top}px`},{translate:'0 0'}],{duration:220,easing:'ease-out'})}}
 document.addEventListener('pointermove',e=>{if(!drag)return;
  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
@@ -379,3 +380,26 @@ function paint(){const el=document.querySelector('#sys');if(!el||document.hidden
  el.innerHTML=`<div class="rings">${rings}</div><dl>${rows.filter(r=>r[1]||r[1]===0).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`}
 slow().then(paint);setInterval(paint,1000);setInterval(slow,10000);
 document.addEventListener('click',e=>{if(e.target.id==='native')location.assign(intent('sys=1',location.origin+'/?launcher=missing'))})})();
+
+// Packed layout: natural heights, shortest slot first, then stretch to close gaps
+(()=>{const grid=document.querySelector('#grid');
+if(!S.wideSys){const w=S.d.find(x=>x.id==='system');if(w){w.s=4;S.wideSys=true;save();render()}}
+window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,cols=innerWidth>1000?4:innerWidth>650?2:1;let top=0;
+ const place=(el,x,y,w)=>Object.assign(el.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:''});
+ // contiguous split into k columns with the smallest tallest column, keeping the chosen order
+ const split=(h,k)=>{let best,score=Infinity;(function go(i,left,cuts){if(left===1){const c=[...cuts,h.length];let p=0,max=0,sq=0;for(const e of c){const t=h.slice(p,e).reduce((a,v)=>a+v+gap,0);max=Math.max(max,t);sq+=t*t;p=e}const v=max*1e7+sq;if(v<score){score=v;best=c}return}
+   for(let e=i+1;e<=h.length-left+1;e++)go(e,left-1,[...cuts,e])})(0,k,[]);return best};
+ const band=list=>{if(!list.length)return;const k=Math.min(cols,list.length);
+  for(const el of list)place(el,0,0,(W-gap*(k-1))/k);
+  let p=0;const columns=split(list.map(el=>el.offsetHeight),k).map(e=>list.slice(p,p=e));
+  const weight=columns.map(c=>Math.max(...c.map(el=>el.classList.contains('s2')?1.4:1))),total=weight.reduce((a,v)=>a+v,0);
+  let x=0;const done=columns.map((c,i)=>{const w=(W-gap*(k-1))*weight[i]/total;for(const el of c)place(el,x,0,w);x+=w+gap;const h=c.map(el=>el.offsetHeight);return{c,h,sum:h.reduce((a,v)=>a+v,0)+gap*(c.length-1)}});
+  const tall=Math.max(...done.map(d=>d.sum));
+  for(const{c,h,sum}of done){const grow=c.filter(el=>!el.classList.contains('min')),add=(tall-sum)/(grow.length||1);let y=top;
+   c.forEach((el,i)=>{const height=h[i]+(grow.includes(el)?add:0);el.style.top=y+'px';el.style.height=height+'px';y+=height+gap})}
+  top+=tall+gap};
+ let run=[];for(const el of all){if(cols>1&&el.classList.contains('s4')){band(run);run=[];place(el,0,top,W);top+=el.offsetHeight+gap}else run.push(el)}
+ band(run);grid.style.height=Math.max(0,top-gap)+'px'};
+new MutationObserver(()=>pack()).observe(grid,{childList:true,subtree:true,characterData:true});
+new ResizeObserver(()=>requestAnimationFrame(pack)).observe(grid.parentElement);
+document.addEventListener('pointerup',()=>requestAnimationFrame(pack));document.fonts?.ready.then(pack);pack()})();

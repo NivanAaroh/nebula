@@ -124,3 +124,7 @@ h1{overflow-wrap:anywhere}
 #sys dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:0 0 10px}
 #sys dl div{padding:6px 10px;border-left:2px solid var(--a);background:rgba(var(--panel),.06);border-radius:0 8px 8px 0;min-width:0}
 #sys dt{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.65}#sys dd{margin:0;font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}
+
+#grid{display:block;position:relative}
+.w{display:flex;flex-direction:column}.w>*{flex:none}.w>textarea{flex:1 0 auto}
+#sys{display:flex;flex-wrap:wrap;gap:16px;align-items:center}#sys .rings{flex:1 1 110px;margin:0}#sys dl{flex:8 1 280px}
