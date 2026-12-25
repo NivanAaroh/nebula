@@ -1,21 +1,24 @@
+const C = 'neb-v7';
 
-const C = 'neb-v6';
+const FILES = [
+  './',
+  'style.css',
+  'app.js',
+  'sync.js',
+  'google.js',
+  'config.js',
+  'site.webmanifest'
+];
 
-self.addEventListener('install', e =>
+self.addEventListener('install', e => {
+  self.skipWaiting();
   e.waitUntil(
     caches.open(C).then(c =>
-      c.addAll([
-        './',
-        'style.css',
-        'app.js',
-        'sync.js',
-        'google.js',
-        'config.js',
-        'site.webmanifest'
-      ])
+      // 'reload' skips the browser's HTTP cache, so old copies aren't re-saved
+      c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))
     )
-  )
-);
+  );
+});
 
 self.addEventListener('fetch', e => {
   const r = e.request;
@@ -53,10 +56,8 @@ self.addEventListener('fetch', e => {
 
 self.addEventListener('activate', e =>
   e.waitUntil(
-    caches.keys().then(k =>
-      Promise.all(
-        k.filter(x => x !== C).map(x => caches.delete(x))
-      )
-    )
+    caches.keys()
+      .then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))
+      .then(() => self.clients.claim())
   )
 );
