@@ -218,7 +218,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
  if(e.target.id==='q'&&e.key==='!'&&!e.target.value){e.preventDefault();return palette()}
  if(e.target.id==='pq'){if(e.key==='Enter'){e.preventDefault();run(sel)}if(e.key.startsWith('Arrow')){e.preventDefault();sel+=e.key==='ArrowDown'?1:-1;list()}}});
 let drag;
-document.addEventListener('pointerdown',e=>{const el=e.target.closest('.w');if(!el||e.button||!e.isPrimary||e.target.closest('button,input,textarea,select,a,label'))return;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.w');if(!el||!document.body.dataset.edit||e.button||!e.isPrimary||e.target.closest('button,input,textarea,select,a,label'))return;
  const r=el.getBoundingClientRect();drag={el,x:e.clientX,y:e.clientY,gx:e.clientX-r.left,gy:e.clientY-r.top,title:!!e.target.closest('h2'),armed:false,on:false};
  drag.timer=setTimeout(()=>{if(drag){drag.armed=true;lift();navigator.vibrate?.(30)}},350)});
 function lift(){drag.el.style.transform='';drag.el.classList.add('drag');document.body.classList.add('dragging');getSelection().removeAllRanges()}
@@ -403,3 +403,8 @@ window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,cols=
 new MutationObserver(()=>pack()).observe(grid,{childList:true,subtree:true,characterData:true});
 new ResizeObserver(()=>requestAnimationFrame(pack)).observe(grid.parentElement);
 document.addEventListener('pointerup',()=>requestAnimationFrame(pack));document.fonts?.ready.then(pack);pack()})();
+// Edit mode: widgets move only while it is on
+(()=>{const b=Object.assign(document.createElement('button'),{type:'button',id:'bEdit',textContent:'Edit'});b.setAttribute('aria-pressed','false');
+document.querySelector('#bSet').before(b);
+b.addEventListener('click',()=>{const on=!document.body.dataset.edit;on?document.body.dataset.edit='1':delete document.body.dataset.edit;
+ b.textContent=on?'Done':'Edit';b.setAttribute('aria-pressed',on);window.pack?.()})})();

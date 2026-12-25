@@ -128,3 +128,9 @@ h1{overflow-wrap:anywhere}
 #grid{display:block;position:relative}
 .w{display:flex;flex-direction:column}.w>*{flex:none}.w>textarea{flex:1 0 auto}
 #sys{display:flex;flex-wrap:wrap;gap:16px;align-items:center}#sys .rings{flex:1 1 110px;margin:0}#sys dl{flex:8 1 280px}
+/* Edit mode */
+body:not([data-edit]) [data-mv],body:not([data-edit]) [data-sz]{display:none}
+body:not([data-edit]) .w h2{cursor:default;touch-action:auto}
+body[data-edit] .w{outline:1px dashed var(--a);cursor:grab}
+#bEdit{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E")}
+#bEdit[aria-pressed=true]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 12l5 5L20 6'/%3E%3C/svg%3E");background:var(--a);color:#0b0f2a}
