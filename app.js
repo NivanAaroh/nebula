@@ -84,7 +84,7 @@ function appEditor(){const have=new Set(apps().map(a=>host(a.u)));
  return `<div id="appBox"><p>Apps (${list.length}, A to Z)</p><input type="search" id="appQ" value="${esc(appq)}" placeholder="Search apps or categories" aria-label="Search apps">
  <div class="applist">${list.map(a=>`<div class="arow" data-find="${esc((a.n+' '+a.c).toLowerCase())}" ${(a.n+' '+a.c).toLowerCase().includes(appq)?'':'hidden'}>${logo(a)}<span>${esc(a.n)}<small>${esc(a.c)}</small></span>${a.own?`<button data-appx="${esc(a.u)}" aria-label="Remove ${esc(a.n)}">×</button>`:`<input type="checkbox" data-app="${a.h}" aria-label="${esc(a.n)}" ${have.has(a.h)?'checked':''}>`}</div>`).join('')}</div>
  <details><summary>Add another app</summary><input id="appN" placeholder="Name" aria-label="Name"> <input id="appU" placeholder="Web address" aria-label="Web address"> <input id="appP" placeholder="Android package (optional)" aria-label="Android package"> <button id="appAdd">Add</button></details></div>`}
-document.addEventListener('input',e=>{if(e.target.id!=='appQ')return;appq=e.target.value.trim().toLowerCase();for(const r of document.querySelectorAll('.arow'))r.hidden=!r.dataset.find.includes(appq)});
+document.addEventListener('input',e=>{if(e.target.id!=='appQ')return;appq=e.target.value.trim().toLowerCase();for(const r of document.querySelectorAll('.arow[data-find]'))r.hidden=!r.dataset.find.includes(appq)});
 function redraw(){const d=$('#set'),y=d.scrollTop,ly=d.querySelector('.applist')?.scrollTop||0,o=[...d.querySelectorAll('details')].map(x=>x.open);save();render();settings();d.querySelectorAll('details').forEach((x,i)=>x.open=o[i]);d.scrollTop=y;const l=d.querySelector('.applist');if(l)l.scrollTop=ly}
 function dropApps(test){const gone=apps().filter(test).map(a=>a.u);S.apps=S.apps.split('\n').filter(l=>!gone.includes(l.split('|')[2]?.trim())).join('\n');S.dock=S.dock.filter(x=>!gone.includes(x))}
 const addApp=(c,n,u,p)=>S.apps+=`\n${c}|${n}|${u}${p?'|'+p:''}`;
@@ -176,6 +176,7 @@ function palette(q=''){$('#pal').showModal();$('#pq').value=q;sel=0;list()}
 const run=i=>{$('#pal').close();hits[i]?.[1]()};
 function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="${t}" data-s="${k}" ${t==='checkbox'?(S[k]?'checked':''):`value="${esc(S[k])}"`} ${x}></label>`;
  d.innerHTML=`<h2>Settings</h2><button id="close">Close</button> <button id="auth">Sign in or out with Google</button>
+ <button type="button" id="editLayout">Edit widget layout</button>
  ${f('name','Your name','text','maxlength="30"')}
  <label>Background effect <select data-s="fx">${['auto','clear','stars','cloudy','fog','rain','snow','storm','off'].map(v=>`<option value="${v}" ${S.fx===v?'selected':''}>${v==='auto'?'Match my weather':v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label>
  <label>Theme <select data-s="theme">${[['','System'],['dark','Dark'],['light','Light']].map(([v,n])=>`<option value="${v}" ${S.theme===v?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -266,14 +267,18 @@ function dockItem(id){const g=GLYPH[id];
  const a=apps().find(x=>x.u===id);return a?`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}">${mark(a)}<span>${esc(a.n)}</span></a>`:''}
 function dock(){let d=$('#dock');if(!d){d=document.createElement('nav');d.id='dock';d.setAttribute('aria-label','App dock');document.body.append(d)}
  d.innerHTML=S.dock.map(dockItem).join('');d.hidden=!d.innerHTML}
-function dockEditor(){const all=choices(),name=id=>all.find(c=>c[0]===id)?.[1]||id;
- return `<p>App dock (up to 6)</p>${S.dock.map((id,i)=>`<div class="drow"><span>${esc(name(id))}</span><button data-dm="${i}:-1" aria-label="Move left">←</button><button data-dm="${i}:1" aria-label="Move right">→</button><button data-dr="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="drow"><select id="dockNew" aria-label="App to add">${all.filter(c=>!S.dock.includes(c[0])).map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select><button id="dockAdd" ${S.dock.length>=6?'disabled':''}>Add</button></div>`}
-document.addEventListener('click',e=>{const t=e.target,{dm,dr}=t.dataset,l=[...S.dock];
+let dockq='';
+function dockEditor(){const all=choices(),name=id=>all.find(c=>c[0]===id)?.[1]||id,full=S.dock.length>=6;
+ return `<div id="dockBox"><p>App dock (${S.dock.length} of 6)</p>${S.dock.map((id,i)=>`<div class="drow"><span>${esc(name(id))}</span><button data-dm="${i}:-1" aria-label="Move left">←</button><button data-dm="${i}:1" aria-label="Move right">→</button><button data-dr="${i}" aria-label="Remove">×</button></div>`).join('')}
+ <input type="search" id="dockQ" value="${esc(dockq)}" placeholder="${full?'Dock is full. Remove an app first':'Search apps to add to the dock'}" aria-label="Search apps for the dock">
+ <div class="applist docklist">${all.filter(c=>!S.dock.includes(c[0])).map(([id,n])=>`<div class="arow" data-dfind="${esc(n.toLowerCase())}" ${n.toLowerCase().includes(dockq)?'':'hidden'}><span>${esc(n)}</span><button data-da="${esc(id)}" aria-label="Add ${esc(n)} to dock" ${full?'disabled':''}>Add</button></div>`).join('')}</div></div>`}
+document.addEventListener('input',e=>{if(e.target.id!=='dockQ')return;dockq=e.target.value.trim().toLowerCase();for(const r of document.querySelectorAll('[data-dfind]'))r.hidden=!r.dataset.dfind.includes(dockq)});
+document.addEventListener('click',e=>{const t=e.target,{dm,dr,da}=t.dataset,l=[...S.dock];
  if(dm){const[i,s]=dm.split(':').map(Number);if(l[i+s]===undefined)return;[l[i],l[i+s]]=[l[i+s],l[i]]}
  else if(dr)l.splice(+dr,1);
- else if(t.id==='dockAdd'&&$('#dockNew').value&&l.length<6)l.push($('#dockNew').value);
+ else if(da&&l.length<6&&!l.includes(da)){l.push(da);dockq=''}
  else return;
- S.dock=l;save();render();settings()});
+ S.dock=l;redraw()});
 render();weather();setInterval(tick,1000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 let navTimer;
@@ -328,14 +333,14 @@ const act={task:'#add input',comm:'#dock button'}[new URLSearchParams(location.s
 if(act){$(act)?.scrollIntoView({block:'center'});$(act)?.focus()}
 
 let stab='General';
-function tabs(d){const look='fx theme accent bg wp nowall op blur radius gap scale still h12'.split(' '),app='apps providers chat contacts cc dockPos dockNew testApp appBox appN'.split(' '),data='exp clr rst imp auth'.split(' ');
+function tabs(d){const look='fx theme accent bg wp nowall op blur radius gap scale still h12'.split(' '),app='apps providers chat contacts cc dockPos dockBox testApp appBox appN'.split(' '),data='exp clr rst imp auth'.split(' ');
  let g='General';
  for(const el of [...d.children]){if(el.tagName==='H2'||el.id==='close')continue;
   const x=el.matches('[data-s],[id]')?el:el.querySelector('[data-s],[id]'),k=x&&(x.dataset.s||x.id),t=el.textContent.trim();
   if(look.includes(k))g='Appearance';else if(data.includes(k))g='Data';else if(app.includes(k)||/^App/.test(t)&&el.tagName==='P')g='Apps';else if(k||/^Widgets/.test(t))g='General';
   el.dataset.g=g}
  $('#close').insertAdjacentHTML('afterend',`<div class="tabs" role="tablist">${['General','Appearance','Apps','Data'].map(n=>`<button type="button" role="tab" data-tab="${n}">${n}</button>`).join('')}</div>`);
- const box=d.querySelector('#appBox');if(box)d.querySelector('.tabs').after(box);
+ const box=d.querySelector('#appBox');if(box)d.querySelector('.tabs').after(box);const db=d.querySelector('#dockBox');if(db)d.querySelector('.tabs').after(db);
  show_tab()}
 function show_tab(){for(const el of $('#set').querySelectorAll(':scope>[data-g]'))el.hidden=el.dataset.g!==stab;
  for(const b of $('#set').querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===stab)}
@@ -409,8 +414,14 @@ window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,cols=
 new MutationObserver(()=>pack()).observe(grid,{childList:true,subtree:true,characterData:true});
 new ResizeObserver(()=>requestAnimationFrame(pack)).observe(grid.parentElement);
 document.addEventListener('pointerup',()=>requestAnimationFrame(pack));document.fonts?.ready.then(pack);pack()})();
-// Edit mode: widgets move only while it is on
-(()=>{const b=Object.assign(document.createElement('button'),{type:'button',id:'bEdit',textContent:'Edit'});b.setAttribute('aria-pressed','false');
-document.querySelector('#bSet').before(b);
-b.addEventListener('click',()=>{const on=!document.body.dataset.edit;on?document.body.dataset.edit='1':delete document.body.dataset.edit;
- b.textContent=on?'Done':'Edit';b.setAttribute('aria-pressed',on);window.pack?.()})})();
+// Edit mode is started from Settings and ended with the floating Done button
+(()=>{const done=Object.assign(document.createElement('button'),{type:'button',id:'bDone',textContent:'Done',hidden:true});document.body.append(done);
+function edit(on){on?document.body.dataset.edit='1':delete document.body.dataset.edit;done.hidden=!on;window.pack?.()}
+done.addEventListener('click',()=>edit(false));
+document.addEventListener('click',e=>{if(e.target.id!=='editLayout')return;document.querySelector('#set').close();edit(true)})})();
+// Sun/moon theme toggle and icon-only header
+(()=>{const t=Object.assign(document.createElement('button'),{type:'button',id:'bTheme'});document.querySelector('#bSet').before(t);
+const label=()=>{const light=document.documentElement.classList.contains('light'),x=light?'Switch to dark theme':'Switch to light theme';t.title=x;t.textContent=x};
+t.addEventListener('click',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()});
+new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['class']});label();
+for(const[id,n]of[['bPal','Commands'],['bSet','Settings'],['bFull','Full screen']])document.querySelector('#'+id).title=n})();
