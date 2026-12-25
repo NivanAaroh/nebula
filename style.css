@@ -116,3 +116,11 @@ body::before{translate:calc(var(--px,0)*-36px) calc(var(--py,0)*-36px)}
 #fx{position:fixed;inset:0;z-index:-1;pointer-events:none}
 #quote{margin:6px 0 0;font-size:15px;font-style:italic;opacity:.8}
 h1{overflow-wrap:anywhere}
+
+.w.min{align-self:start}.w.min>:not(h2){display:none!important}
+.rings{display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.ring{width:92px;height:92px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--bg) 82%,transparent 83% 99%,#0000),conic-gradient(var(--a) calc(var(--p)*1%),#8883 0);filter:drop-shadow(0 0 8px #8fb8ff66)}
+.ring span{font-size:10px;opacity:.7}
+#sys dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:0 0 10px}
+#sys dl div{padding:6px 10px;border-left:2px solid var(--a);background:rgba(var(--panel),.06);border-radius:0 8px 8px 0;min-width:0}
+#sys dt{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.65}#sys dd{margin:0;font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}

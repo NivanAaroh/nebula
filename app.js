@@ -93,7 +93,7 @@ document.addEventListener('click',e=>{const x=e.target.dataset.appx;
  if(apps().some(a=>a.u===u))return alert('That app is already added.');
  addApp(classify(n,u),n,u,/^[\w.]+$/.test(p)?p:'');redraw()});
 document.addEventListener('click',e=>{if(e.target.id==='testApp')location.assign(intent('test=1',location.origin+'/?launcher=missing'))});
-if(new URLSearchParams(location.search).has('launcher')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('This browser could not reach Nebula Launcher. Install nebula-launcher-1.3.apk, then open this site in Chrome and test again.'),300)}
+if(new URLSearchParams(location.search).has('launcher')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('This browser could not reach Nebula Launcher. Install nebula-launcher-1.4.apk, then open this site in Chrome and test again.'),300)}
 const BROWSERS={chrome:['Chrome','com.android.chrome','googlechromes://'],edge:['Edge','com.microsoft.emmx','microsoft-edge-https://'],brave:['Brave','com.brave.browser','brave://open-url?url='],firefox:['Firefox','org.mozilla.firefox','firefox://open-url?url='],samsung:['Samsung Internet','com.sec.android.app.sbrowser'],opera:['Opera','com.opera.browser']};
 function browse(u){const url=safe(u),b=BROWSERS[S.browser];
  if(b&&OS==='android'&&!url.includes('#'))return location.assign(`intent://${url.replace(/^https?:\/\//i,'')}#Intent;scheme=${url.split(':')[0]};package=${b[1]};S.browser_fallback_url=${encodeURIComponent(url)};end`);
@@ -128,7 +128,7 @@ const body={
  focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
  google:()=>window.gview?.()||'Loading.',
  links:()=>{const a=apps(),f=l=>l.map(u=>a.find(x=>x.u===u)).filter(Boolean);return `<div class="tiles">${f(S.fav).map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${logo(x)}${esc(x.n)}</a>`).join('')||'Star an app to pin it here.'}</div>`},
- system:()=>`<p>${navigator.onLine?'Online':'Offline'}</p><p id="bat">Battery not reported by this browser.</p>`};
+ system:()=>`<div id="sys"></div>${/Android/i.test(navigator.userAgent)?'<button type="button" id="native">NFC, Wi-Fi, RAM and more</button>':''}`};
 function render(){for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id]);
  for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.id===id))S[k].push({id,s:1,on:true});
  const r=document.documentElement,st=r.style;
@@ -358,3 +358,24 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||t-last<(small
   if(q.y>1.05){q.y=-.05;q.x=R()}if(q.y<-.05)q.y=1.05;if(q.x>1.1)q.x=-.1;if(q.x<-.1)q.x=1.1}
  if(m==='storm'){if(R()<.003*dt)flash=1;if(flash>.02){g.fillStyle=`rgba(255,255,255,${flash*.22})`;g.fillRect(0,0,w,h);flash*=.85}}}
 requestAnimationFrame(frame)})();
+
+// Live system panel
+(()=>{const info={},start=Date.now(),N=navigator;let fps=0,frames=0,since=performance.now();
+(function count(t){frames++;if(t-since>=1000){fps=Math.round(frames*1000/(t-since));frames=0;since=t}requestAnimationFrame(count)})(since);
+const gb=b=>(b/1073741824).toFixed(1)+' GB',ua=N.userAgent;
+try{const x=document.createElement('canvas').getContext('webgl'),e=x.getExtension('WEBGL_debug_renderer_info');info.gpu=x.getParameter(e?e.UNMASKED_RENDERER_WEBGL:x.RENDERER)}catch{}
+N.userAgentData?.getHighEntropyValues(['model','platformVersion']).then(v=>{info.os=`${N.userAgentData.platform} ${v.platformVersion}`;info.model=v.model}).catch(()=>{});
+async function slow(){try{info.st=await N.storage.estimate()}catch{}try{info.bat=await N.getBattery()}catch{}
+ try{info.loc=(await N.permissions.query({name:'geolocation'})).state}catch{}
+ try{const d=await N.mediaDevices.enumerateDevices(),n=k=>d.filter(x=>x.kind===k).length;info.media=`${n('videoinput')} camera, ${n('audioinput')} mic, ${n('audiooutput')} speaker`}catch{}}
+const ring=(label,p,text)=>`<div class="ring" style="--p:${Math.round(p)}"><b>${text}</b><span>${label}</span></div>`;
+function paint(){const el=document.querySelector('#sys');if(!el||document.hidden)return;const c=N.connection,m=performance.memory,{bat,st}=info,up=Math.floor((Date.now()-start)/1000);
+ const rings=[bat&&ring(bat.charging?'Charging':'Battery',bat.level*100,Math.round(bat.level*100)+'%'),m&&ring('Tab memory',m.usedJSHeapSize/m.jsHeapSizeLimit*100,Math.round(m.usedJSHeapSize/1048576)+' MB'),st?.quota&&ring('Site storage',st.usage/st.quota*100,(st.usage/1048576).toFixed(1)+' MB')].filter(Boolean).join('');
+ const rows=[['Network',N.onLine?'Online':'Offline'],['Connection',c?.type],['Speed class',c?.effectiveType?.toUpperCase()],['Downlink',c?.downlink&&c.downlink+' Mbps'],['Latency',c?.rtt!=null&&c.rtt+' ms'],['Data saver',c&&(c.saveData?'On':'Off')],
+ ['Location access',info.loc&&{granted:'Allowed',denied:'Blocked',prompt:'Not yet allowed'}[info.loc]],['Device RAM',N.deviceMemory&&'about '+N.deviceMemory+' GB'],['CPU threads',N.hardwareConcurrency],['Frame rate',fps&&fps+' fps'],['GPU',info.gpu],
+ ['Device',info.model],['Platform',info.os||N.platform],['Browser',/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':N.brave?'Brave':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Other'],
+ ['Screen',`${Math.round(screen.width*devicePixelRatio)} × ${Math.round(screen.height*devicePixelRatio)}`],['Media devices',info.media],['Sharing',N.share?'Supported':'Not supported'],['Web NFC','NDEFReader' in window?'Supported':'Not supported'],
+ ['Storage free',st?.quota&&gb(st.quota-st.usage)+' for this site'],['Language',N.language],['Time zone',Intl.DateTimeFormat().resolvedOptions().timeZone],['Session',`${Math.floor(up/60)}m ${up%60}s`]];
+ el.innerHTML=`<div class="rings">${rings}</div><dl>${rows.filter(r=>r[1]||r[1]===0).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`}
+slow().then(paint);setInterval(paint,1000);setInterval(slow,10000);
+document.addEventListener('click',e=>{if(e.target.id==='native')location.assign(intent('sys=1',location.origin+'/?launcher=missing'))})})();
