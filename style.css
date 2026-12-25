@@ -186,6 +186,12 @@ body::before{will-change:transform}
 .w.row .fgroup,.w.row>.wb>.tiles{flex:0 0 auto}.w.row .tiles{flex-wrap:nowrap}.tiles a{flex:none}
 #favBox .drow input{flex:1;min-width:0}
 
+/* System metric tiles: compact wrapped grid without full-height dividers */
+.w[data-id="system"] .wb,
+#sys{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px;align-items:stretch;max-height:none;overflow:visible}
+#sys>*{min-width:0;border-left:0!important;border-right:0!important;padding:10px 12px;border-radius:12px;background:rgba(var(--panel),.55)}
+.w.row>.wb{align-items:stretch}
+
 /* One typeface everywhere */
 :root{--font:"Source Serif 4",Georgia,"Times New Roman",serif}
 *,*::before,*::after{font-family:var(--font)!important}
