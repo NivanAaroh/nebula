@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nebula New Tab — Settings</title><link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <main class="settings">
+    <div class="brand"><span class="orb">✦</span><div><h1>Nebula New Tab</h1><p>Personalise your Chrome new-tab destination.</p></div></div>
+    <section class="panel">
+      <label for="url">Homepage URL</label>
+      <input id="url" type="url" spellcheck="false" placeholder="https://example.com">
+      <p class="hint">Enter a complete address beginning with https:// or http://. Example: https://nebula-red-gamma.vercel.app/</p>
+      <p id="status" class="status" role="status"></p>
+      <div class="actions">
+        <button id="save" class="primary">Save changes</button>
+        <button id="open">Test homepage</button>
+        <button id="reset">Restore default</button>
+      </div>
+    </section>
+    <section class="panel info">
+      <h2>Using this extension in multiple Chrome profiles</h2>
+      <p>Install the extension separately in each Chrome profile. Each profile has its own settings. If Chrome Sync is enabled, Chrome may sync the saved URL within that profile.</p>
+      <p>To share it with someone, share the extension ZIP. They can install it locally using Chrome's Extensions page and Developer mode.</p>
+    </section>
+  </main>
+  <script src="settings.js"></script>
+</body>
+</html>
