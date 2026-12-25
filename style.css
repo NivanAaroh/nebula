@@ -168,3 +168,24 @@ header button::before{width:20px;height:20px}
 :root[data-lite="1"] .w::after{display:none}
 body::before{will-change:transform}
 .arow{content-visibility:auto;contain-intrinsic-size:auto 48px}
+
+/* Orientation */
+.wb{min-width:0}.w.min>.wb{display:none!important}
+.w.row [data-sz]{display:none}
+.w.row>.wb{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start}
+.w.row>.wb>*{flex:1 1 200px;min-width:0;margin-top:0;margin-bottom:0}
+.w.row>.wb>button{flex:0 0 auto}
+.w.row>.wb>textarea{flex-basis:100%}
+.w:not(.row) #sys{flex-direction:column;align-items:stretch}.w:not(.row) #sys>*{flex:none}
+
+/* Favorites */
+.w[data-id=links]>.wb,.w[data-id^="fav:"]>.wb{max-height:min(420px,60vh);overflow:auto}
+.fgroup h3{display:flex;align-items:center;gap:6px;margin:10px 0 6px;font-size:13px;opacity:.8}.fgroup:first-child h3{margin-top:0}
+.fgroup h3 button,.merge{border:0;background:none;padding:0 6px;min-height:0;font-size:13px;opacity:.6}
+.w.row[data-id=links]>.wb,.w.row[data-id^="fav:"]>.wb{flex-wrap:nowrap}
+.w.row .fgroup,.w.row>.wb>.tiles{flex:0 0 auto}.w.row .tiles{flex-wrap:nowrap}.tiles a{flex:none}
+#favBox .drow input{flex:1;min-width:0}
+
+/* One typeface everywhere */
+:root{--font:"Source Serif 4",Georgia,"Times New Roman",serif}
+*,*::before,*::after{font-family:var(--font)!important}
