@@ -1,3 +1,8 @@
+var sky={k:'clear',day:new Date().getHours()>5&&new Date().getHours()<19};
+const QA=['Start with the smallest step','Begin before you feel ready','Give one task your full attention','Ask the question you have been avoiding','Protect the first hour of your day','Finish something small today','Write the plan in plain words','Choose progress over polish','Learn one thing slowly and well','Check the basics before the clever fix','Keep one promise to yourself','Take a short walk when stuck','Say no to one distraction','Review yesterday without blame','Practise the part you find hard','Make the next action obvious','Rest before your patience runs out','Share your work while it is rough','Thank someone who helped you'];
+const QB=['Momentum will follow.','Clarity often arrives midway.','Small gains add up.','Your later self will thank you.','Confidence is built this way.','The rest can wait its turn.','Good work grows from steady habits.','You can improve it tomorrow.','Calm effort travels far.','That is how skill compounds.','The hard part gets lighter.','One honest attempt teaches plenty.','Focus is a choice you can repeat.','Patience is part of the method.','It counts, even if nobody sees it.','A clear mind notices more.','Done well once, it gets easier.','Direction matters more than speed.','Curiosity will carry you further.','Let today be enough.'];
+function quote(n){const e=document.querySelector('#quote')||Object.assign(document.createElement('p'),{id:'quote'});if(!e.isConnected)document.querySelector('header').after(e);
+ const day=(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(n.getFullYear(),0,1))/864e5,i=(day*143)%380,t=`${QA[i%19]}. ${QB[i%20]}`;if(e.textContent!==t)e.textContent=t}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const safe=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
@@ -20,7 +25,7 @@ const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.g
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites',system:'System',google:'Google today'};
 const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather': 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z', 'tasks': 'M9 11l3 3 8-8M20 12v7H4V5h11', 'notes': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', 'focus': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'comm': 'M4 5h16v11H8l-4 4z', 'links': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'system': 'M3 5h18v11H3zM8 20h8M12 16v4', 'google': 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
 if(!S.v){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
@@ -135,7 +140,7 @@ function render(){for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id]);
  side();$('#grid').innerHTML=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button></span></h2>${body[w.id]()}</article>`).join('');
  tick();navigator.getBattery?.().then(b=>{const e=$('#bat');if(e){const show=()=>e.textContent=`Battery ${Math.round(b.level*100)}%${b.charging?', charging':''}${b.level===1&&b.charging?' (some browsers always report this)':''}`;show();b.onlevelchange=b.onchargingchange=show}})}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e)e.textContent=v};
- set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours()));
+ set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours())+(S.name.trim()?', '+S.name.trim():''));quote(n);
  set('#time',n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:S.h12}));set('#date',n.toLocaleDateString([],{dateStyle:'full'}));
  let s=timer.end?Math.ceil((timer.end-Date.now())/1000):timer.left||(timer.brk?S.brk:S.work)*60;
  if(timer.end&&s<=0){timer={left:0,end:0,brk:!timer.brk};s=(timer.brk?S.brk:S.work)*60;alert(timer.brk?'Focus session done. Take a break.':'Break over.')}
@@ -154,8 +159,8 @@ async function weather(force){try{
  let g=await locate(force);
  if(!g){if(!S.city){wx='<p>Turn on location, or enter a city.</p>';return render()}
   g=(await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(S.city))).json()).results[0]}
- const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`)).json();
- const n=d.current,k=kind(n.weather_code),r=Math.round;
+ const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`)).json();
+ const n=d.current,k=kind(n.weather_code),r=Math.round;sky={k,day:!!n.is_day};
  wx=`<div class="now">${icon(k)}<b>${r(n.temperature_2m)}°</b><div><strong>${k[0].toUpperCase()+k.slice(1)}</strong><span>${esc(g.name)}</span></div></div><p class="facts"><span>Feels ${r(n.apparent_temperature)}°C</span><span>Humidity ${n.relative_humidity_2m}%</span><span>Wind ${r(n.wind_speed_10m)} km/h</span></p><div class="days">${d.daily.time.map((t,i)=>`<div><span>${i?new Date(t+'T00:00').toLocaleDateString([],{weekday:'short'}):'Today'}</span>${icon(kind(d.daily.weather_code[i]))}<b>${r(d.daily.temperature_2m_max[i])}°</b><span>${r(d.daily.temperature_2m_min[i])}°</span></div>`).join('')}</div>`}catch{wx='<p>Weather unavailable. Check your connection or city name.</p>'}render()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-loc]'))weather(true)});
 const cmds=()=>[...people().flatMap(([n])=>[['WhatsApp '+n,()=>contact('wa',n)],['Call '+n,()=>contact('call',n)],['Text '+n,()=>contact('sms',n)]]),...apps().map(a=>['Open '+a.n,()=>launch(a.u)]),...rows(S.providers).map(p=>['Search '+p[1],()=>{$('#q').value=p[0]+' ';$('#q').focus()}]),...L().map(w=>['Toggle widget: '+W[w.id],()=>{w.on=!w.on;save();render()}]),['Change theme',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()}],['Open settings',settings],['Start or pause Pomodoro',go],['Add a task',()=>$('#add input')?.focus()]];
@@ -166,6 +171,8 @@ function palette(q=''){$('#pal').showModal();$('#pq').value=q;sel=0;list()}
 const run=i=>{$('#pal').close();hits[i]?.[1]()};
 function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="${t}" data-s="${k}" ${t==='checkbox'?(S[k]?'checked':''):`value="${esc(S[k])}"`} ${x}></label>`;
  d.innerHTML=`<h2>Settings</h2><button id="close">Close</button> <button id="auth">Sign in or out with Google</button>
+ ${f('name','Your name','text','maxlength="30"')}
+ <label>Background effect <select data-s="fx">${['auto','clear','stars','cloudy','fog','rain','snow','storm','off'].map(v=>`<option value="${v}" ${S.fx===v?'selected':''}>${v==='auto'?'Match my weather':v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label>
  <label>Theme <select data-s="theme">${[['','System'],['dark','Dark'],['light','Light']].map(([v,n])=>`<option value="${v}" ${S.theme===v?'selected':''}>${n}</option>`).join('')}</select></label>
  ${f('accent','Accent','color')}${f('bg','Background image URL (direct https image link)','url')}<label>Or upload a wallpaper from this device <input type="file" id="wp" accept="image/*"></label><button id="nowall">Remove wallpaper</button>${f('op','Panel opacity','range','max="40"')}${f('blur','Blur','range','max="40"')}${f('radius','Corner radius','range','max="32"')}${f('gap','Spacing','range','max="32"')}${f('scale','UI scale','range','min="80" max="130"')}
  ${f('still','Reduce motion','checkbox')}${f('h12','12-hour clock','checkbox')}<label>App dock position <select data-s="dockPos">${['bottom','top'].map(p=>`<option value="${p}" ${dockPos()===p?'selected':''}>${p==='top'?'Top (navigation at bottom)':'Bottom (navigation at top)'}</option>`).join('')}</select></label>${f('keep','Keep search history','checkbox')}${f('work','Work minutes','number','min="1"')}${f('brk','Break minutes','number','min="1"')}${f('key','Command key (with Ctrl)','text','maxlength="1"')}${f('def','Default search prefix','text')}
@@ -315,7 +322,7 @@ const act={task:'#add input',comm:'#dock button'}[new URLSearchParams(location.s
 if(act){$(act)?.scrollIntoView({block:'center'});$(act)?.focus()}
 
 let stab='General';
-function tabs(d){const look='theme accent bg wp nowall op blur radius gap scale still h12'.split(' '),app='apps providers chat contacts cc dockPos dockNew testApp appN'.split(' '),data='exp clr rst imp auth'.split(' ');
+function tabs(d){const look='fx theme accent bg wp nowall op blur radius gap scale still h12'.split(' '),app='apps providers chat contacts cc dockPos dockNew testApp appN'.split(' '),data='exp clr rst imp auth'.split(' ');
  let g='General';
  for(const el of [...d.children]){if(el.tagName==='H2'||el.id==='close')continue;
   const x=el.matches('[data-s],[id]')?el:el.querySelector('[data-s],[id]'),k=x&&(x.dataset.s||x.id),t=el.textContent.trim();
@@ -326,3 +333,28 @@ function tabs(d){const look='theme accent bg wp nowall op blur radius gap scale 
 function show_tab(){for(const el of $('#set').querySelectorAll(':scope>[data-g]'))el.hidden=el.dataset.g!==stab;
  for(const b of $('#set').querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===stab)}
 document.addEventListener('click',e=>{const n=e.target.dataset.tab;if(n){stab=n;show_tab()}});
+
+// Weather-driven 3D background
+(()=>{const c=document.createElement('canvas');c.id='fx';c.setAttribute('aria-hidden','true');document.body.prepend(c);const g=c.getContext('2d');
+let w,h,mode='',parts=[],last=0,flash=0;const small=()=>innerWidth<650,R=Math.random;
+const size=()=>{w=c.width=innerWidth;h=c.height=innerHeight;mode=''};addEventListener('resize',()=>{if(innerWidth!==w)size();else h=c.height=innerHeight});size();
+const COUNT={snow:140,rain:180,storm:220,stars:160,clear:45,cloudy:14,fog:18};
+const make=()=>({x:R(),y:R(),z:.25+R()*.75,p:R()*7});
+const V=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],E=[[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[2,5],[3,4],[3,5]];
+function solid(cx,cy,r,a,col){const pt=V.map(([x,y,z])=>{let X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a),Y=y*Math.cos(a*.6)-Z*Math.sin(a*.6);Z=y*Math.sin(a*.6)+Z*Math.cos(a*.6);const k=3/(3+Z);return[cx+X*r*k,cy+Y*r*k]});
+ g.strokeStyle=col;g.lineWidth=1.2;g.beginPath();for(const[i,j]of E){g.moveTo(...pt[i]);g.lineTo(...pt[j])}g.stroke()}
+function frame(t){requestAnimationFrame(frame);if(document.hidden||t-last<(small()?33:16))return;const dt=Math.min(3,(t-last)/16.7);last=t;
+ let m=S.fx==='auto'?sky.k==='clear'&&!sky.day?'stars':sky.k:S.fx;
+ g.clearRect(0,0,w,h);if(m==='off'||S.still||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ if(m!==mode){mode=m;parts=Array.from({length:Math.round((COUNT[m]||40)*(small()?.5:1))},make)}
+ const light=document.documentElement.classList.contains('light'),ink=light?'60,85,160':'220,232,255',st=document.documentElement.style,px=+st.getPropertyValue('--px')||0,py=+st.getPropertyValue('--py')||0;
+ [[.12,.3,46],[.86,.22,30],[.78,.76,62]].forEach(([x,y,r],i)=>solid(x*w-px*60*(i+1)/2,y*h+Math.sin(t/1800+i*2)*18-py*40,r*(small()?.6:1),t/(3200+i*900)+i,`rgba(${ink},.22)`));
+ for(const q of parts){const z=q.z,x=q.x*w-px*70*z,y=q.y*h-py*50*z;
+  if(m==='snow'){q.y+=.0012*z*dt;q.x+=Math.sin(t/900+q.p)*.0004*dt;g.fillStyle=`rgba(${ink},${z*.85})`;g.beginPath();g.arc(x,y,z*3.4,0,7);g.fill()}
+  else if(m==='rain'||m==='storm'){q.y+=.016*z*dt;q.x-=.0015*z*dt;g.strokeStyle=`rgba(${ink},${z*.5})`;g.lineWidth=z*1.4;g.beginPath();g.moveTo(x,y);g.lineTo(x-3*z,y+18*z);g.stroke()}
+  else if(m==='cloudy'||m==='fog'){q.x+=.0004*z*dt;const r=(m==='fog'?190:130)*z,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${ink},${m==='fog'?.13:.11})`);gr.addColorStop(1,`rgba(${ink},0)`);g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
+  else if(m==='stars'){g.fillStyle=`rgba(${ink},${z*(.55+.45*Math.sin(t/600+q.p*3))})`;g.beginPath();g.arc(x,y,z*1.7,0,7);g.fill()}
+  else{q.y-=.0004*z*dt;g.fillStyle=`rgba(255,190,70,${z*.55})`;g.beginPath();g.arc(x+Math.sin(t/1500+q.p)*14,y,z*3,0,7);g.fill()}
+  if(q.y>1.05){q.y=-.05;q.x=R()}if(q.y<-.05)q.y=1.05;if(q.x>1.1)q.x=-.1;if(q.x<-.1)q.x=1.1}
+ if(m==='storm'){if(R()<.003*dt)flash=1;if(flash>.02){g.fillStyle=`rgba(255,255,255,${flash*.22})`;g.fillRect(0,0,w,h);flash*=.85}}}
+requestAnimationFrame(frame)})();
