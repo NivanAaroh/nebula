@@ -1,8 +1,8 @@
 {
   "id": "./",
   "name": "N's Nebula",
-  "short_name": "N's Nebula",
-  "description": "Nivan's Nebula personal productivity dashboard",
+  "short_name": "Nebula",
+  "description": "N's Nebula personal productivity dashboard",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
