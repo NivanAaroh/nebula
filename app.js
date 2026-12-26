@@ -25,7 +25,7 @@ const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.g
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites',system:'System',google:'Google today'};
 const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather': 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z', 'tasks': 'M9 11l3 3 8-8M20 12v7H4V5h11', 'notes': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', 'focus': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'comm': 'M4 5h16v11H8l-4 4z', 'links': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'system': 'M3 5h18v11H3zM8 20h8M12 16v4', 'google': 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},panels:[],pcolor:{},favStack:true,favAt:'',stacks:[],swipe:true,favCfg:{},noteList:[],noteAt:'',notesReady:false,noteSwipe:true,noteCfg:{},haptic:true,sound:false,d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},panels:[],pcolor:{},favStack:true,favAt:'',stacks:[],swipe:true,favCfg:{},noteVault:{},noteList:[],noteAt:'',notesReady:false,noteSwipe:true,noteCfg:{},haptic:true,sound:false,d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
 if(!S.v){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
@@ -509,7 +509,7 @@ function paint(){const el=document.querySelector('#sys');if(!el||el.firstChild&&
  ['Power',[['Battery',bat&&level+'%',bat&&(bat.charging||level>20?'ok':level>10?'warn':'bad'),level],['Charging',bat&&(bat.charging?'Yes':'No')]]],
  ['Network',[['Network',N.onLine?'Online':'Offline',N.onLine?'ok':'bad'],['Connection',c?.type],['Speed class',c?.effectiveType?.toUpperCase(),c&&(/2g/.test(c.effectiveType)?'warn':'ok')],['Downlink',c?.downlink&&c.downlink+' Mbps'],['Latency',c?.rtt!=null&&c.rtt+' ms',c?.rtt!=null&&rate(c.rtt,600,1500)],['Data saver',c&&(c.saveData?'On':'Off')]]],
  ['Performance',[['Tab memory',m&&Math.round(m.usedJSHeapSize/1048576)+' MB',m&&rate(heap,70,90),heap],['Device RAM',N.deviceMemory&&'about '+N.deviceMemory+' GB'],['CPU threads',N.hardwareConcurrency],['Frame rate',fps&&fps+' fps',fps&&(fps<20?'bad':fps<40?'warn':'ok')],['GPU',info.gpu]]],
- ['Storage',[['Site storage',st&&(st.usage/1048576).toFixed(1)+' MB',used!=null&&rate(used,80,95),used],['Storage free',st?.quota&&gb(st.quota-st.usage)+' for this site']]],
+ ['Storage',[['Site storage',st&&(st.usage/1048576).toFixed(1)+' MB',used!=null&&rate(used,80,95),used],['Browser allowance',st?.quota&&gb(st.quota)+' (not phone free space)']]],
  ['Device',[['Device',info.model],['Platform',info.os||N.platform],['Browser',/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':N.brave?'Brave':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Other'],['Screen',`${Math.round(screen.width*devicePixelRatio)} × ${Math.round(screen.height*devicePixelRatio)}`],['Language',N.language],['Time zone',Intl.DateTimeFormat().resolvedOptions().timeZone],['Session',`${Math.floor(up/60)}m ${up%60}s`]]],
  ['Access and features',[['Location access',info.loc&&{granted:'Allowed',denied:'Blocked',prompt:'Not yet allowed'}[info.loc],info.loc==='granted'?'ok':info.loc==='denied'?'warn':''],['Media devices',info.media],['Sharing',N.share?'Supported':'Not supported'],['Web NFC','NDEFReader' in window?'Supported':'Not supported']]]];
  const all=sections.flatMap(x=>x[1]),bad=all.filter(r=>r[1]&&r[2]==='bad'),warn=all.filter(r=>r[1]&&r[2]==='warn');
@@ -563,10 +563,16 @@ const canFile=!!window.showSaveFilePicker,NOTE_DEF={dest:'local',on:{local:true,
 function noteCfg(){const c={...NOTE_DEF,...S.noteCfg};c.on={...NOTE_DEF.on,...c.on,local:true};
  const n=(v,a,b)=>Math.min(b,Math.max(a,+v||a));c.w=n(c.w,220,1200);c.h=n(c.h,60,800);c.mw=n(c.mw,c.w,1200);c.mh=n(c.mh,c.h,1000);return c}
 const destList=()=>Object.keys(DESTS).filter(d=>noteCfg().on[d]&&(d!=='file'||canFile));
-const openNotes=()=>S.noteList.filter(n=>n.open);
-function newNote(text='',from){const c=noteCfg(),n={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:from?from.title+' copy':'Note '+(S.noteList.length+1),text,dest:from?.dest||(destList().includes(c.dest)?c.dest:'local'),w:from?.w||0,h:from?.h||0,v:text?1:0,sv:0,open:true};
- S.noteList.push(n);S.noteAt=n.id;return n}
-if(!S.notesReady){if(S.notes&&!S.noteList.length){const n=newNote(S.notes);n.dest='local';n.title='My note'}S.notesReady=true;save()}
+// With a passcode, notes exist in plain form only in vNotes (memory). S.noteVault holds the AES-GCM ciphertext.
+let vKey=null,vNotes=[],vSalt='',sealing=Promise.resolve(),idleT=0,hiddenAt=0,fails=0,waitUntil=0,lockMsg='',docPick=null;
+const vaulted=()=>!!S.noteVault?.data;
+const locked=()=>vaulted()&&(!vKey||S.noteVault.salt!==vSalt);
+const notes_=()=>vaulted()?(locked()?[]:vNotes):S.noteList;
+const setNotes=l=>vaulted()?vNotes=l:S.noteList=l;
+const openNotes=()=>notes_().filter(n=>n.open);
+function newNote(text='',from){const c=noteCfg(),n={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:from?from.title+' copy':'Note '+(notes_().length+1),text,dest:from?.dest||(destList().includes(c.dest)?c.dest:'local'),w:from?.w||0,h:from?.h||0,v:text?1:0,sv:0,open:true};
+ notes_().push(n);S.noteAt=n.id;return n}
+if(!S.notesReady&&!vaulted()){if(S.notes&&!S.noteList.length){const n=newNote(S.notes);n.dest='local';n.title='My note'}S.notesReady=true;save()}
 const cur=()=>{const l=openNotes();return l.find(n=>n.id===S.noteAt)||l[0]};
 const nroot=Object.assign(document.createElement('div'),{className:'notes'});
 const state={},timers={},running={};
@@ -574,15 +580,53 @@ function status(n){if(state[n.id])return state[n.id];if(window.saveFailed)return
  if(n.dest==='local')return['saved','Saved on this device'];
  return n.sv===n.v&&n.v?['saved','Saved to '+DESTS[n.dest]]:['unsaved','Unsaved to '+DESTS[n.dest]+' (kept on this device)']}
 function mark_(n,kind,text){if(kind)state[n.id]=[kind,text];else delete state[n.id];if(cur()?.id===n.id){const e=nroot.querySelector('.nstat');if(e){const[k,t]=status(n);e.className='nstat '+k;e.textContent=t}}}
-function paintNotes(){const l=openNotes(),n=cur(),shut=S.noteList.filter(x=>!x.open);if(n)S.noteAt=n.id;
+// ---- passcode lock ----
+const b64=b=>{let t='';for(const x of new Uint8Array(b))t+=String.fromCharCode(x);return btoa(t)},un64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function derive(pass,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:un64(salt),iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encrypt(key,salt,list){const iv=crypto.getRandomValues(new Uint8Array(12));
+ return{salt,iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(list))))}}
+const decrypt=async(key,v)=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(v.iv)},key,un64(v.data))));
+// write changes: plain mode saves S, locked mode re-encrypts first (in order, latest wins)
+function persist(){if(!vaulted())return save();
+ if(locked())return;const key=vKey,salt=vSalt,list=vNotes;
+ return sealing=sealing.then(async()=>{const v=await encrypt(key,salt,list);if(S.noteVault.salt!==salt)return;S.noteVault=v;S.noteList=[];S.notes='';save();flush()}).catch(()=>{window.saveFailed=true})}
+function lockNotes(){if(!vKey)return;openNotes().forEach(n=>saveNote(n));persist();
+ vKey=null;vNotes=[];vSalt='';docPick=null;lockMsg='';for(const k in timers)clearTimeout(timers[k]);for(const k in state)delete state[k];
+ paintNotes();window.pack?.()}
+async function unlock(pass){const v=S.noteVault;if(Date.now()<waitUntil)throw Error('Too many attempts. Wait '+Math.ceil((waitUntil-Date.now())/1000)+' seconds.');
+ const key=await derive(pass,v.salt);let list;
+ try{list=await decrypt(key,v)}catch{if(++fails>=5){fails=0;waitUntil=Date.now()+30000}throw Error('Wrong passcode.')}
+ fails=0;vKey=key;vSalt=v.salt;vNotes=list;
+ // plain notes that arrived from an older copy or a sync are folded into the encrypted set
+ if(S.noteList.length){for(const n of S.noteList)if(!vNotes.some(x=>x.id===n.id))vNotes.push(n);await persist()}
+ idle();openNotes().forEach(queue)}
+async function setPass(pass){const salt=b64(crypto.getRandomValues(new Uint8Array(16))),key=await derive(pass,salt),list=notes_();
+ S.noteVault=await encrypt(key,salt,list);vKey=key;vSalt=salt;vNotes=list;S.noteList=[];S.notes='';save();flush();idle()}
+async function checkPass(pass){try{await decrypt(await derive(pass,S.noteVault.salt),S.noteVault);return true}catch{return false}}
+function idle(){clearTimeout(idleT);if(vKey)idleT=setTimeout(lockNotes,300000)}
+for(const ev of['keydown','pointerdown'])document.addEventListener(ev,idle,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>30000)lockNotes()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-min]');if(b&&b.closest('.w')?.dataset.id==='notes')lockNotes()},true);
+
+function gline(){const e=nroot.querySelector('.gstat');if(!e)return;const g=window.gdocs?.state()||{kind:'error',text:'Google integration did not load.'};
+ const b=(a,t)=>`<button type="button" data-n="${a}">${t}</button>`;
+ e.className='gstat is-'+g.kind;e.innerHTML=`<span role="status">${esc(g.text)}</span>`+(g.kind==='ok'?b('import','Open a Google Doc'):g.kind==='checking'?'':(window.gdocs?.on()?b('connect','Reconnect')+b('check','Check connection'):window.gdocs?.ready?b('connect','Connect Google'):''))}
+window.addEventListener('gstate',()=>{gline();window.pack?.()});
+
+function paintNotes(){if(locked()){nroot.innerHTML=`<form class="nlock"><p><b>Notes are locked</b></p><input type="password" data-nf="pc" autocomplete="current-password" aria-label="Notes passcode" placeholder="Passcode" required><button>Unlock</button><p class="nstat error" role="alert">${esc(lockMsg)}</p><button type="button" data-n="forgot">Forgot passcode</button></form>`;return}
+ const l=openNotes(),n=cur(),shut=notes_().filter(x=>!x.open);if(n)S.noteAt=n.id;
  const opt=(v,t,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`,btn=(a,t,label=t)=>`<button type="button" data-n="${a}" aria-label="${label}">${t}</button>`;
  const top=`<div class="nbar">${btn('new','+ New')}${l.length?`<select data-nf="at" aria-label="Open notes">${l.map(x=>opt(x.id,x.title||'Untitled',x===n)).join('')}</select><small>${l.indexOf(n)+1} of ${l.length}</small>${btn('next','›','Next note')}`:''}${shut.length?`<select data-nf="reopen" aria-label="Closed notes">${opt('','Closed ('+shut.length+')')}${shut.map(x=>opt(x.id,x.title||'Untitled')).join('')}</select>`:''}</div>`;
- if(!n){nroot.innerHTML=top+'<p>No open notes.</p>';return}
+ const lockBtn=vaulted()?btn('lock','Lock'):'';
+ const picker=docPick?`<div class="dpick"><p>${docPick.note}</p>${docPick.files.map(f=>`<button type="button" data-n="doc" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${esc(f.name)}</button>`).join('')||'<p>No documents found.</p>'}${btn('nodoc','Cancel')}</div>`:'';
+ const gbox=n?.dest==='gdocs'||(!n&&destList().includes('gdocs'))?'<div class="gstat"></div>':'';
+ if(!n){nroot.innerHTML=top+'<p>No open notes.</p>'+gbox+picker+`<div class="nrow">${lockBtn}</div>`;gline();return}
  const dests=destList().includes(n.dest)?destList():[n.dest,...destList()],[k,t]=status(n);
  nroot.innerHTML=`${top}<div class="note"><div class="nrow"><input data-nf="title" value="${esc(n.title)}" aria-label="Note title" maxlength="80"><select data-nf="dest" aria-label="Save destination">${dests.map(d=>opt(d,DESTS[d],d===n.dest)).join('')}</select></div>
- <textarea class="note-text" data-nf="text" aria-label="Note" placeholder="Write a note">${esc(n.text)}</textarea><div class="nrow"><span class="nstat ${k}" role="status">${esc(t)}</span></div>
- <div class="nrow">${n.dest==='local'?'':btn('save','Save')}${n.dest==='gdocs'&&!window.gdocs?.on()?btn('connect','Connect Google'):''}${btn('dup','Duplicate')}${btn('close','Close')}${btn('del','Delete')}${btn('small','−','Smaller')}${btn('big','+','Larger')}${n.w||n.h?btn('fit','Auto size'):''}</div></div>`;
- requestAnimationFrame(fit)}
+ <textarea class="note-text" data-nf="text" aria-label="Note" placeholder="Write a note">${esc(n.text)}</textarea><div class="nrow"><span class="nstat ${k}" role="status">${esc(t)}</span></div>${gbox}${picker}
+ <div class="nrow">${lockBtn}${n.dest==='local'?'':btn('save','Save')}${btn('dup','Duplicate')}${btn('close','Close')}${btn('del','Delete')}${btn('small','−','Smaller')}${btn('big','+','Larger')}${n.w||n.h?btn('fit','Auto size'):''}</div></div>`;
+ gline();requestAnimationFrame(fit)}
 function fit(){const n=cur(),ta=nroot.querySelector('textarea');if(!n||!ta||!ta.isConnected)return;const c=noteCfg(),y=scrollY;
  const max=Math.max(60,Math.min(c.mh,Math.round(innerHeight*.6))),base=Math.min(n.h||c.h,max),before=ta.offsetHeight;
  ta.style.height=base+'px';const need=ta.scrollHeight+2,h=c.auto?Math.min(max,Math.max(base,need)):base;ta.style.height=h+'px';ta.style.overflowY=need>h?'auto':'hidden';
@@ -597,7 +641,8 @@ async function writeFile(n,asked){let h=await idb('readonly',s=>s.get(n.id));
  if(!h){if(!asked)throw Error('Press Save to choose a file');h=await showSaveFilePicker({suggestedName:(n.title||'note').replace(/[\\/:*?"<>|]/g,'-')+'.txt',types:[{description:'Text',accept:{'text/plain':['.txt']}}]});await idb('readwrite',s=>s.put(h,n.id))}
  if(await h.queryPermission({mode:'readwrite'})!=='granted'&&(!asked||await h.requestPermission({mode:'readwrite'})!=='granted'))throw Error('Press Save to allow file access');
  const w=await h.createWritable();await w.write(n.text);await w.close()}
-async function writeDoc(n){const G=window.gdocs;if(!G?.on())throw Error('Google is not connected');if(!navigator.onLine)throw Error('You are offline');
+async function writeDoc(n){const G=window.gdocs;if(!G)throw Error('Google integration did not load');if(!navigator.onLine)throw Error('You are offline');
+ await G.verify();
  const F='https://www.googleapis.com/drive/v3/files',U='https://www.googleapis.com/upload/drive/v3/files';
  if(!n.docId){ // look for a document an earlier, interrupted save may have created
   const q=encodeURIComponent(`appProperties has { key='nebulaNote' and value='${n.id}' } and trashed=false`);n.docId=(await G.api(F+'?q='+q+'&fields=files(id)')).files?.[0]?.id}
@@ -605,50 +650,76 @@ async function writeDoc(n){const G=window.gdocs;if(!G?.on())throw Error('Google 
  const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${n.text}\r\n--${b}--`;
  try{const r=await G.api(U+(n.docId?'/'+n.docId:'')+'?uploadType=multipart&fields=id',{method:n.docId?'PATCH':'POST',body,type:'multipart/related; boundary='+b});n.docId=r.id}
  catch(x){if(x.status===404&&n.docId){delete n.docId;throw Error('The document was deleted. Press Save to make a new one')}
-  if(x.status===403)throw Error('Disconnect and reconnect Google to allow Docs');throw x}}
+  throw x}}
 async function saveNote(n,asked){clearTimeout(timers[n.id]);if(n.dest==='local'||running[n.id])return;
  if(!asked&&(n.sv===n.v||!n.v))return;running[n.id]=true;const v=n.v,dest=n.dest;mark_(n,'saving','Saving to '+DESTS[dest]+'…');
- try{if(dest==='file')await writeFile(n,asked);else await writeDoc(n);if(n.dest===dest){n.sv=v;mark_(n)}save();if(n.v!==v)queue(n)}
- catch(x){mark_(n,'error',(x.name==='AbortError'?'Not saved':x.message||'Save failed')+'. Kept on this device.')}
+ try{if(dest==='file')await writeFile(n,asked);else await writeDoc(n);if(n.dest===dest){n.sv=v;mark_(n)}persist();if(n.v!==v)queue(n)}
+ catch(x){mark_(n,'error',x.name==='AbortError'?'Not saved. Your text is safe on this device.':`Not saved to ${DESTS[dest]}. ${x.message||'Save failed.'}`)}
  finally{running[n.id]=false}}
 function queue(n){clearTimeout(timers[n.id]);if(n.dest!=='local')timers[n.id]=setTimeout(()=>saveNote(n),2500)}
-function changed(n){n.v++;delete state[n.id];save();mark_(n);queue(n)}
-function show(id){S.noteAt=id;save();paintNotes();window.pack?.();if(!S.still&&!matchMedia('(prefers-reduced-motion:reduce)').matches)nroot.querySelector('.note')?.animate([{opacity:0,transform:'translateY(8px) scale(.98)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})}
+function changed(n){n.v++;delete state[n.id];persist();mark_(n);queue(n)}
+function show(id){S.noteAt=id;persist();paintNotes();window.pack?.();if(!S.still&&!matchMedia('(prefers-reduced-motion:reduce)').matches)nroot.querySelector('.note')?.animate([{opacity:0,transform:'translateY(8px) scale(.98)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})}
 function nextNote(){const l=openNotes();if(l.length<2)return;const i=l.indexOf(cur());window.fbNote?.();show(l[(i+1)%l.length].id)}
 nroot.addEventListener('input',e=>{const n=cur(),f=e.target.dataset.nf;if(!n)return;
  if(f==='text'){n.text=e.target.value;changed(n);fit();const b=e.target.getBoundingClientRect().bottom;if(b>innerHeight-110&&e.target.selectionStart===n.text.length)scrollBy(0,b-innerHeight+110)}
  else if(f==='title'){n.title=e.target.value;changed(n);const o=nroot.querySelector('[data-nf=at] option:checked');if(o)o.textContent=n.title||'Untitled'}});
 nroot.addEventListener('change',e=>{const n=cur(),f=e.target.dataset.nf,v=e.target.value;
- if(f==='at')show(v);else if(f==='reopen'&&v){S.noteList.find(x=>x.id===v).open=true;show(v)}
- else if(f==='dest'&&n){n.dest=v;n.sv=0;n.v=Math.max(1,n.v);delete state[n.id];save();paintNotes();queue(n)}});
-nroot.addEventListener('click',e=>{const a=e.target.closest('[data-n]')?.dataset.n,n=cur();if(!a)return;
+ if(f==='at')show(v);else if(f==='reopen'&&v){notes_().find(x=>x.id===v).open=true;show(v)}
+ else if(f==='dest'&&n){n.dest=v;n.sv=0;n.v=Math.max(1,n.v);delete state[n.id];persist();paintNotes();window.pack?.();if(v==='gdocs')window.gdocs?.verify(true).then(()=>queue(n),()=>{});else queue(n)}});
+nroot.addEventListener('submit',async e=>{const i=e.target.querySelector('[type=password]');if(!i)return;
+ try{lockMsg='';await unlock(i.value)}catch(x){lockMsg=x.message}paintNotes();window.pack?.()});
+async function importAct(a,el){const G=window.gdocs;
+ try{if(a==='import'){const r=await G.choose();if(!r)return;
+   if(r.files){docPick={files:r.files,note:'Only documents created by Nebula are listed. Add googleApiKey to config.js to choose any document.'};paintNotes();window.pack?.();return}
+   el={dataset:r}}
+  const{id,name}=el.dataset,text=await G.read(id);if(locked())return;
+  // imported as a copy kept on this device: writing plain text back would strip the original's formatting
+  const x=newNote(text.replace(/^\uFEFF/,''));x.title=name.slice(0,80);x.dest='local';docPick=null;show(x.id)}
+ catch(x){alert(x.message)}}
+nroot.addEventListener('click',e=>{const t=e.target.closest('[data-n]'),a=t?.dataset.n,n=cur();if(!a)return;
+ if(a==='forgot'){if(prompt('A forgotten passcode cannot be recovered. Type DELETE to erase all notes on this device and remove the lock.')!=='DELETE')return;S.noteVault={};S.noteList=[];S.notes='';save();flush();paintNotes();return window.pack?.()}
+ if(locked())return;
+ if(a==='lock')return lockNotes();
+ if(a==='check')return window.gdocs?.verify(true).catch(()=>{});
+ if(a==='import'||a==='doc')return importAct(a,t);
+ if(a==='nodoc'){docPick=null;paintNotes();return window.pack?.()}
  if(a==='new'){const x=newNote();show(x.id);nroot.querySelector('textarea').focus({preventScroll:true});return}
  if(a==='next')return nextNote();if(a==='connect')return window.gdocs?.connect();if(!n)return;
  if(a==='save')return saveNote(n,true);
  if(a==='dup')return show(newNote(n.text,n).id);
  if(a==='close'){saveNote(n);nextNote();n.open=false}
- else if(a==='del'){if(!confirm(`Delete "${n.title}" from Nebula?${n.docId||n.dest==='file'?' The saved document or file is not deleted.':''}`))return;clearTimeout(timers[n.id]);S.noteList=S.noteList.filter(x=>x!==n);idb('readwrite',s=>s.delete(n.id)).catch(()=>{});if(!S.noteList.length)S.notes=''}
+ else if(a==='del'){if(!confirm(`Delete "${n.title}" from Nebula?${n.docId||n.dest==='file'?' The saved document or file is not deleted.':''}`))return;clearTimeout(timers[n.id]);setNotes(notes_().filter(x=>x!==n));idb('readwrite',s=>s.delete(n.id)).catch(()=>{});if(!notes_().length)S.notes=''}
  else if(a==='fit'){n.w=n.h=0}
  else{const ta=nroot.querySelector('textarea'),d=a==='big'?60:-60,c=noteCfg();n.h=Math.min(c.mh,Math.max(60,ta.offsetHeight+d));n.w=Math.min(c.mw,Math.max(220,ta.offsetWidth+d))}
  show(cur()?.id||'')});
 // manual resize by the corner handle
 document.addEventListener('pointerup',()=>{const ta=nroot.querySelector('textarea'),n=cur();if(!ta?.dataset.nh||!n)return;
  const dh=Math.abs(ta.offsetHeight-ta.dataset.nh),dw=Math.abs(ta.offsetWidth-ta.dataset.nw);if(dh<4&&dw<4)return;const c=noteCfg();
- if(dh>=4)n.h=Math.min(c.mh,ta.offsetHeight);if(dw>=4){n.w=Math.min(c.mw,ta.offsetWidth);ta.style.width=''}save();fit()});
+ if(dh>=4)n.h=Math.min(c.mh,ta.offsetHeight);if(dw>=4){n.w=Math.min(c.mw,ta.offsetWidth);ta.style.width=''}persist();fit()});
 // swipe on the note's top bar only, so text selection and scrolling are untouched
 let nsw=null;
 nroot.addEventListener('pointerdown',e=>{if(!e.target.closest('.nbar'))return;e.stopPropagation();nsw=S.noteSwipe&&e.pointerType!=='mouse'&&!e.target.closest('button,select')?{x:e.clientX,y:e.clientY}:null});
 document.addEventListener('pointerup',e=>{if(!nsw)return;const dx=e.clientX-nsw.x,dy=e.clientY-nsw.y;nsw=null;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy))nextNote()});
 function noteSettings(){const c=noteCfg(),num=(k,t)=>`<label>${t} <input type="number" data-ns="${k}" value="${c[k]}"></label>`;
- return `<div id="noteBox"><label>Default destination <select data-ns="dest">${destList().map(d=>`<option value="${d}" ${c.dest===d?'selected':''}>${DESTS[d]}</option>`).join('')}</select></label>
+ const pw=(id,t)=>`<label>${t} <input type="password" id="${id}" autocomplete="new-password"></label>`,lb=(a,t)=>`<button type="button" data-lk="${a}">${t}</button>`;
+ const lockUi=vaulted()?`<p>Notes passcode: on (notes are encrypted on this device)</p>${pw('lkOld','Current passcode')}${pw('lkNew','New passcode')}${pw('lkRep','Repeat new passcode')}${lb('change','Change passcode')} ${lb('off','Remove passcode')}`
+  :`<p>Notes passcode: off</p>${pw('lkNew','New passcode (6 or more characters)')}${pw('lkRep','Repeat passcode')}${lb('on','Turn on passcode')}<p class="hint">Notes are encrypted with it. A forgotten passcode cannot be recovered.</p>`;
+ return `<div id="noteBox">${lockUi}<label>Default destination <select data-ns="dest">${destList().map(d=>`<option value="${d}" ${c.dest===d?'selected':''}>${DESTS[d]}</option>`).join('')}</select></label>
  <p>Destinations</p>${Object.entries(DESTS).map(([d,t])=>`<label><input type="checkbox" data-non="${d}" ${c.on[d]&&(d!=='file'||canFile)?'checked':''} ${d==='local'||d==='file'&&!canFile?'disabled':''}> ${t}${d==='file'&&!canFile?' (not supported in this browser)':''}</label>`).join('')}
  ${num('w','Initial width (px)')}${num('h','Initial height (px)')}${num('mw','Maximum width (px)')}${num('mh','Maximum height (px)')}
  <label><input type="checkbox" data-ns="auto" ${c.auto?'checked':''}> Automatic expansion</label><label><input type="checkbox" data-s="noteSwipe" ${S.noteSwipe?'checked':''}> Swipe the note bar to change note</label>
  <div class="nprev" aria-label="Size preview"><div style="width:${c.mw/12}%;height:${c.mh/5}px"><div style="width:${c.w/c.mw*100}%;height:${c.h/c.mh*100}%"></div></div></div><small>Inner box: initial size. Outer box: maximum.</small>
  <button type="button" data-nreset>Reset note sizes to default</button></div>`}
+document.addEventListener('click',async e=>{const a=e.target.dataset.lk;if(!a)return;const val=i=>$('#'+i)?.value||'';
+ if(!crypto.subtle)return alert('The passcode needs a secure (https) connection.');
+ if(a!=='on'&&!await checkPass(val('lkOld')))return alert('The current passcode is wrong.');
+ if(a==='off'){if(locked())await unlock(val('lkOld'));await sealing;S.noteList=vNotes;S.noteVault={};vKey=null;vNotes=[];save();flush()}
+ else{const p=val('lkNew');if(p.length<6)return alert('Use at least 6 characters.');if(p!==val('lkRep'))return alert('The two passcodes do not match.');
+  if(a==='change'&&locked())await unlock(val('lkOld'));await sealing;await setPass(p)}
+ redraw();paintNotes();window.pack?.();alert(a==='off'?'Passcode removed.':'Passcode saved.')});
 function applyCfg(k,v){S.noteCfg={...noteCfg(),[k]:v};S.noteCfg=noteCfg();redraw();paintNotes();window.pack?.()}
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.ns)applyCfg(d.ns,t.type==='checkbox'?t.checked:t.value);else if(d.non)applyCfg('on',{...noteCfg().on,[d.non]:t.checked})});
-document.addEventListener('click',e=>{if(!('nreset'in e.target.dataset))return;const{dest,on}=noteCfg();S.noteCfg={dest,on};for(const n of S.noteList)n.w=n.h=0;redraw();paintNotes();window.pack?.()});
+document.addEventListener('click',e=>{if(!('nreset'in e.target.dataset))return;const{dest,on}=noteCfg();S.noteCfg={dest,on};for(const n of notes_())n.w=n.h=0;persist();redraw();paintNotes();window.pack?.()});
 addEventListener('resize',()=>requestAnimationFrame(fit));
 addEventListener('online',()=>openNotes().forEach(queue));
 window.fbNote=()=>fb('switch');

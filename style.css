@@ -254,3 +254,16 @@ body::before{will-change:transform}
 #zLeft{left:0;width:var(--rail-left)}#zRight{right:0;width:var(--rail-right)}
 body{padding-left:var(--rail-left,0px);padding-right:var(--rail-right,0px)}
 .fcfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.fcfg input,.fcfg select{width:100%}
+
+/* Notes lock and Google status */
+.nlock{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.nlock p{margin:0}.nlock input{width:min(240px,100%)}
+.gstat{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}.gstat span{flex:1 1 100%;color:var(--muted)}.gstat.is-ok span{color:#2e9e64}.gstat.is-error span{color:#e0524f}
+.dpick{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px}.dpick button{flex:none;text-align:left}.dpick p{margin:0;font-size:13px;color:var(--muted)}
+#set input[type=password]{width:100%}
+
+/* Storage */
+.st-total{margin:0;font-size:34px;font-weight:300;font-variant-numeric:tabular-nums}
+.st-bar{display:flex;height:12px;margin:10px 0;border-radius:9px;overflow:hidden;background:#8883}.st-bar i{display:block;min-width:0}
+.st-list{list-style:none;margin:0;padding:0}.st-list li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #8883;font-size:13px}
+.st-list li i{display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:3px}
+.st-na{margin-top:14px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;font-size:13px}.st-na p{margin:4px 0;color:var(--muted)}

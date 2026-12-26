@@ -1,10 +1,11 @@
-const CACHE_NAME = 'neb-v11';
+const CACHE_NAME = 'neb-v12';
 
 const FILES = [
   './',
   'style.css',
   'fav.js',
   'app.js',
+  'storage.js',
   'sync.js',
   'google.js',
   'config.js',
