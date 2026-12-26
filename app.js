@@ -25,7 +25,7 @@ const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.g
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites',system:'System',google:'Google today'};
 const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather': 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z', 'tasks': 'M9 11l3 3 8-8M20 12v7H4V5h11', 'notes': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', 'focus': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'comm': 'M4 5h16v11H8l-4 4z', 'links': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'system': 'M3 5h18v11H3zM8 20h8M12 16v4', 'google': 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},panels:[],pcolor:{},favStack:true,favAt:'',stacks:[],swipe:true,haptic:true,sound:false,d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},panels:[],pcolor:{},favStack:true,favAt:'',stacks:[],swipe:true,noteList:[],noteAt:'',notesReady:false,noteSwipe:true,noteCfg:{},haptic:true,sound:false,d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
 if(!S.v){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
@@ -47,7 +47,7 @@ function wall(){let w=$('#wall');if(!w){w=document.createElement('div');w.id='wa
  let u=S.bg;try{u=u||localStorage.neb_wall}catch{}w.style.backgroundImage=u?`url(${JSON.stringify(u)})`:''}
 const L=()=>S[innerWidth<=650?'m':'d'];
 let saveT=0;
-function flush(){if(!saveT)return;clearTimeout(saveT);saveT=0;try{localStorage.neb=JSON.stringify(S)}catch{}window.push?.()}
+function flush(){if(!saveT)return;clearTimeout(saveT);saveT=0;try{localStorage.neb=JSON.stringify(S);window.saveFailed=false}catch{window.saveFailed=true}window.push?.()}
 function save(){S.t=Date.now();clearTimeout(saveT);saveT=setTimeout(flush,250)}
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 // device tier: weaker devices get lighter effects
@@ -262,7 +262,7 @@ function render(){syncFav();for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id])
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
  side();const shown=L().filter(w=>w.on),grid=stacked(shown).map(w=>`<article class="w s${w.s}${w.min?' min':''}${w.h?' row':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button> <button data-or aria-label="Switch orientation" aria-pressed="${!!w.h}">⇆</button></span></h2>${(d=>d?bar(w.id,d.map(x=>W[x]),0):'')(deckFor(w.id,shown))}<div class="wb">${body[w.id]?body[w.id]():favCard(w.id.slice(4))}</div></article>`).join('');
- if(grid!==gridHtml){$('#grid').innerHTML=gridHtml=grid;window.paintSys?.()}
+ if(grid!==gridHtml){const f=window.noteFocus?.();$('#grid').innerHTML=gridHtml=grid;window.paintSys?.();window.noteMount?.(f)}
  window.fxSync?.();tick()}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e&&e.textContent!==String(v))e.textContent=v};
  set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours())+(S.name.trim()?', '+S.name.trim():''));quote(n);
@@ -331,6 +331,7 @@ function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="
  ${f('cc','Country code for 10-digit numbers','text','maxlength="4"')}
  ${favEditor()}
  ${stackEditor()}
+ ${noteSettings()}
  <label><input type="checkbox" data-s="swipe" ${S.swipe?'checked':''}> Swipe to switch stacked panels</label>
  <label><input type="checkbox" data-s="haptic" ${S.haptic?'checked':''} ${navigator.vibrate?'':'disabled'}> Haptic feedback${navigator.vibrate?'':' (not supported on this device)'}</label>
  <label><input type="checkbox" data-s="sound" ${S.sound?'checked':''}> Interaction sound effects</label>
@@ -492,8 +493,9 @@ function tabs(d){const look='fx theme accent bg wp nowall op blur radius gap sca
  for(const el of [...d.children]){if(el.tagName==='H2'||el.id==='close')continue;
   const x=el.matches('[data-s],[id]')?el:el.querySelector('[data-s],[id]'),k=x&&(x.dataset.s||x.id),t=el.textContent.trim();
   if(look.includes(k))g='Appearance';else if(data.includes(k))g='Data';else if(app.includes(k)||/^App/.test(t)&&el.tagName==='P')g='Apps';else if(k||/^Widgets/.test(t))g='General';
+  if(k==='noteBox'){el.dataset.g='Notes';continue}
   el.dataset.g=g}
- $('#close').insertAdjacentHTML('afterend',`<div class="tabs" role="tablist">${['General','Appearance','Apps','Data'].map(n=>`<button type="button" role="tab" data-tab="${n}">${n}</button>`).join('')}</div>`);
+ $('#close').insertAdjacentHTML('afterend',`<div class="tabs" role="tablist">${['General','Appearance','Apps','Notes','Data'].map(n=>`<button type="button" role="tab" data-tab="${n}">${n}</button>`).join('')}</div>`);
  const box=d.querySelector('#appBox');if(box)d.querySelector('.tabs').after(box);const db=d.querySelector('#dockBox');if(db)d.querySelector('.tabs').after(db);
  show_tab()}
 function show_tab(){for(const el of $('#set').querySelectorAll(':scope>[data-g]'))el.hidden=el.dataset.g!==stab;
@@ -562,6 +564,7 @@ document.addEventListener('click',e=>{if(e.target.id==='native')location.assign(
 // Packed layout: natural heights, shortest slot first, then stretch to close gaps
 (()=>{const grid=document.querySelector('#grid');
 if(!S.wideSys){const w=S.d.find(x=>x.id==='system');if(w){w.s=4;S.wideSys=true;save();render()}}
+const splits={};
 window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,cols=innerWidth>1000?4:innerWidth>650?2:1;let top=0;
  const place=(el,x,y,w)=>Object.assign(el.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:''});
  // contiguous split into k columns with the smallest tallest column, keeping the chosen order
@@ -569,7 +572,8 @@ window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,cols=
    for(let e=i+1;e<=h.length-left+1;e++)go(e,left-1,[...cuts,e])})(0,k,[]);return best};
  const band=list=>{if(!list.length)return;const k=Math.min(cols,list.length);
   for(const el of list)place(el,0,0,(W-gap*(k-1))/k);
-  let p=0;const columns=split(list.map(el=>el.offsetHeight),k).map(e=>list.slice(p,p=e));
+  let p=0;const key=k+':'+list.map(el=>el.dataset.id),typing=document.activeElement?.classList.contains('note-text');
+  const cuts=typing&&splits[key]||(splits[key]=split(list.map(el=>el.offsetHeight),k));const columns=cuts.map(e=>list.slice(p,p=e));
   const weight=columns.map(c=>Math.max(...c.map(el=>el.classList.contains('s2')?1.4:1))),total=weight.reduce((a,v)=>a+v,0);
   let x=0;const done=columns.map((c,i)=>{const w=(W-gap*(k-1))*weight[i]/total;for(const el of c)place(el,x,0,w);x+=w+gap;const h=c.map(el=>el.offsetHeight);return{c,h,sum:h.reduce((a,v)=>a+v,0)+gap*(c.length-1)}});
   const tall=Math.max(...done.map(d=>d.sum));
@@ -595,3 +599,100 @@ const label=()=>{const light=document.documentElement.classList.contains('light'
 t.addEventListener('click',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()});
 new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['class']});label();
 for(const[id,n]of[['bPal','Commands'],['bSet','Settings'],['bFull','Full screen']])document.querySelector('#'+id).title=n})();
+// Multi-note workspace
+const DESTS={local:'Nebula Notepad',gdocs:'Google Docs',file:'Text file (Notepad)'};
+const canFile=!!window.showSaveFilePicker,NOTE_DEF={dest:'local',on:{local:true,gdocs:true,file:true},w:360,h:96,mw:720,mh:420,auto:true};
+function noteCfg(){const c={...NOTE_DEF,...S.noteCfg};c.on={...NOTE_DEF.on,...c.on,local:true};
+ const n=(v,a,b)=>Math.min(b,Math.max(a,+v||a));c.w=n(c.w,220,1200);c.h=n(c.h,60,800);c.mw=n(c.mw,c.w,1200);c.mh=n(c.mh,c.h,1000);return c}
+const destList=()=>Object.keys(DESTS).filter(d=>noteCfg().on[d]&&(d!=='file'||canFile));
+const openNotes=()=>S.noteList.filter(n=>n.open);
+function newNote(text='',from){const c=noteCfg(),n={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:from?from.title+' copy':'Note '+(S.noteList.length+1),text,dest:from?.dest||(destList().includes(c.dest)?c.dest:'local'),w:from?.w||0,h:from?.h||0,v:text?1:0,sv:0,open:true};
+ S.noteList.push(n);S.noteAt=n.id;return n}
+if(!S.notesReady){if(S.notes&&!S.noteList.length){const n=newNote(S.notes);n.dest='local';n.title='My note'}S.notesReady=true;save()}
+const cur=()=>{const l=openNotes();return l.find(n=>n.id===S.noteAt)||l[0]};
+const nroot=Object.assign(document.createElement('div'),{className:'notes'});
+const state={},timers={},running={};
+function status(n){if(state[n.id])return state[n.id];if(window.saveFailed)return['error','Error: browser storage is full'];
+ if(n.dest==='local')return['saved','Saved on this device'];
+ return n.sv===n.v&&n.v?['saved','Saved to '+DESTS[n.dest]]:['unsaved','Unsaved to '+DESTS[n.dest]+' (kept on this device)']}
+function mark_(n,kind,text){if(kind)state[n.id]=[kind,text];else delete state[n.id];if(cur()?.id===n.id){const e=nroot.querySelector('.nstat');if(e){const[k,t]=status(n);e.className='nstat '+k;e.textContent=t}}}
+function paintNotes(){const l=openNotes(),n=cur(),shut=S.noteList.filter(x=>!x.open);if(n)S.noteAt=n.id;
+ const opt=(v,t,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`,btn=(a,t,label=t)=>`<button type="button" data-n="${a}" aria-label="${label}">${t}</button>`;
+ const top=`<div class="nbar">${btn('new','+ New')}${l.length?`<select data-nf="at" aria-label="Open notes">${l.map(x=>opt(x.id,x.title||'Untitled',x===n)).join('')}</select><small>${l.indexOf(n)+1} of ${l.length}</small>${btn('next','›','Next note')}`:''}${shut.length?`<select data-nf="reopen" aria-label="Closed notes">${opt('','Closed ('+shut.length+')')}${shut.map(x=>opt(x.id,x.title||'Untitled')).join('')}</select>`:''}</div>`;
+ if(!n){nroot.innerHTML=top+'<p>No open notes.</p>';return}
+ const dests=destList().includes(n.dest)?destList():[n.dest,...destList()],[k,t]=status(n);
+ nroot.innerHTML=`${top}<div class="note"><div class="nrow"><input data-nf="title" value="${esc(n.title)}" aria-label="Note title" maxlength="80"><select data-nf="dest" aria-label="Save destination">${dests.map(d=>opt(d,DESTS[d],d===n.dest)).join('')}</select></div>
+ <textarea class="note-text" data-nf="text" aria-label="Note" placeholder="Write a note">${esc(n.text)}</textarea><div class="nrow"><span class="nstat ${k}" role="status">${esc(t)}</span></div>
+ <div class="nrow">${n.dest==='local'?'':btn('save','Save')}${n.dest==='gdocs'&&!window.gdocs?.on()?btn('connect','Connect Google'):''}${btn('dup','Duplicate')}${btn('close','Close')}${btn('del','Delete')}${btn('small','−','Smaller')}${btn('big','+','Larger')}${n.w||n.h?btn('fit','Auto size'):''}</div></div>`;
+ requestAnimationFrame(fit)}
+function fit(){const n=cur(),ta=nroot.querySelector('textarea');if(!n||!ta||!ta.isConnected)return;const c=noteCfg(),y=scrollY;
+ const max=Math.max(60,Math.min(c.mh,Math.round(innerHeight*.6))),base=Math.min(n.h||c.h,max),before=ta.offsetHeight;
+ ta.style.height=base+'px';const need=ta.scrollHeight+2,h=c.auto?Math.min(max,Math.max(base,need)):base;ta.style.height=h+'px';ta.style.overflowY=need>h?'auto':'hidden';
+ const w=n.w||(c.auto&&need>max?c.mw:c.w);nroot.querySelector('.note').style.width=`min(${w}px,100%)`;
+ ta.dataset.nh=ta.offsetHeight;ta.dataset.nw=ta.offsetWidth;if(scrollY!==y)scrollTo(scrollX,y);if(before!==ta.offsetHeight)window.pack?.()}
+window.noteFocus=()=>{const a=document.activeElement;return nroot.contains(a)&&a.dataset.nf?{a,s:a.selectionStart,e:a.selectionEnd}:null};
+window.noteMount=f=>{const slot=$('#notes');if(!slot)return;slot.append(nroot);if(f){f.a.focus({preventScroll:true});if(f.s!=null)f.a.setSelectionRange(f.s,f.e)}fit()};
+// file handles cannot go in localStorage, so they are kept in IndexedDB
+const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('neb-files',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>no(o.error);
+ o.onsuccess=()=>{const t=o.result.transaction('h',mode),r=fn(t.objectStore('h'));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onerror=()=>no(t.error)}});
+async function writeFile(n,asked){let h=await idb('readonly',s=>s.get(n.id));
+ if(!h){if(!asked)throw Error('Press Save to choose a file');h=await showSaveFilePicker({suggestedName:(n.title||'note').replace(/[\\/:*?"<>|]/g,'-')+'.txt',types:[{description:'Text',accept:{'text/plain':['.txt']}}]});await idb('readwrite',s=>s.put(h,n.id))}
+ if(await h.queryPermission({mode:'readwrite'})!=='granted'&&(!asked||await h.requestPermission({mode:'readwrite'})!=='granted'))throw Error('Press Save to allow file access');
+ const w=await h.createWritable();await w.write(n.text);await w.close()}
+async function writeDoc(n){const G=window.gdocs;if(!G?.on())throw Error('Google is not connected');if(!navigator.onLine)throw Error('You are offline');
+ const F='https://www.googleapis.com/drive/v3/files',U='https://www.googleapis.com/upload/drive/v3/files';
+ if(!n.docId){ // look for a document an earlier, interrupted save may have created
+  const q=encodeURIComponent(`appProperties has { key='nebulaNote' and value='${n.id}' } and trashed=false`);n.docId=(await G.api(F+'?q='+q+'&fields=files(id)')).files?.[0]?.id}
+ const b='neb'+Date.now(),meta={name:n.title||'Untitled',...(n.docId?{}:{mimeType:'application/vnd.google-apps.document',appProperties:{nebulaNote:n.id}})};
+ const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${n.text}\r\n--${b}--`;
+ try{const r=await G.api(U+(n.docId?'/'+n.docId:'')+'?uploadType=multipart&fields=id',{method:n.docId?'PATCH':'POST',body,type:'multipart/related; boundary='+b});n.docId=r.id}
+ catch(x){if(x.status===404&&n.docId){delete n.docId;throw Error('The document was deleted. Press Save to make a new one')}
+  if(x.status===403)throw Error('Disconnect and reconnect Google to allow Docs');throw x}}
+async function saveNote(n,asked){clearTimeout(timers[n.id]);if(n.dest==='local'||running[n.id])return;
+ if(!asked&&(n.sv===n.v||!n.v))return;running[n.id]=true;const v=n.v,dest=n.dest;mark_(n,'saving','Saving to '+DESTS[dest]+'…');
+ try{if(dest==='file')await writeFile(n,asked);else await writeDoc(n);if(n.dest===dest){n.sv=v;mark_(n)}save();if(n.v!==v)queue(n)}
+ catch(x){mark_(n,'error',(x.name==='AbortError'?'Not saved':x.message||'Save failed')+'. Kept on this device.')}
+ finally{running[n.id]=false}}
+function queue(n){clearTimeout(timers[n.id]);if(n.dest!=='local')timers[n.id]=setTimeout(()=>saveNote(n),2500)}
+function changed(n){n.v++;delete state[n.id];save();mark_(n);queue(n)}
+function show(id){S.noteAt=id;save();paintNotes();window.pack?.();if(!S.still&&!matchMedia('(prefers-reduced-motion:reduce)').matches)nroot.querySelector('.note')?.animate([{opacity:0,transform:'translateY(8px) scale(.98)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})}
+function nextNote(){const l=openNotes();if(l.length<2)return;const i=l.indexOf(cur());window.fbNote?.();show(l[(i+1)%l.length].id)}
+nroot.addEventListener('input',e=>{const n=cur(),f=e.target.dataset.nf;if(!n)return;
+ if(f==='text'){n.text=e.target.value;changed(n);fit();const b=e.target.getBoundingClientRect().bottom;if(b>innerHeight-110&&e.target.selectionStart===n.text.length)scrollBy(0,b-innerHeight+110)}
+ else if(f==='title'){n.title=e.target.value;changed(n);const o=nroot.querySelector('[data-nf=at] option:checked');if(o)o.textContent=n.title||'Untitled'}});
+nroot.addEventListener('change',e=>{const n=cur(),f=e.target.dataset.nf,v=e.target.value;
+ if(f==='at')show(v);else if(f==='reopen'&&v){S.noteList.find(x=>x.id===v).open=true;show(v)}
+ else if(f==='dest'&&n){n.dest=v;n.sv=0;n.v=Math.max(1,n.v);delete state[n.id];save();paintNotes();queue(n)}});
+nroot.addEventListener('click',e=>{const a=e.target.closest('[data-n]')?.dataset.n,n=cur();if(!a)return;
+ if(a==='new'){const x=newNote();show(x.id);nroot.querySelector('textarea').focus({preventScroll:true});return}
+ if(a==='next')return nextNote();if(a==='connect')return window.gdocs?.connect();if(!n)return;
+ if(a==='save')return saveNote(n,true);
+ if(a==='dup')return show(newNote(n.text,n).id);
+ if(a==='close'){saveNote(n);nextNote();n.open=false}
+ else if(a==='del'){if(!confirm(`Delete "${n.title}" from Nebula?${n.docId||n.dest==='file'?' The saved document or file is not deleted.':''}`))return;clearTimeout(timers[n.id]);S.noteList=S.noteList.filter(x=>x!==n);idb('readwrite',s=>s.delete(n.id)).catch(()=>{});if(!S.noteList.length)S.notes=''}
+ else if(a==='fit'){n.w=n.h=0}
+ else{const ta=nroot.querySelector('textarea'),d=a==='big'?60:-60,c=noteCfg();n.h=Math.min(c.mh,Math.max(60,ta.offsetHeight+d));n.w=Math.min(c.mw,Math.max(220,ta.offsetWidth+d))}
+ show(cur()?.id||'')});
+// manual resize by the corner handle
+document.addEventListener('pointerup',()=>{const ta=nroot.querySelector('textarea'),n=cur();if(!ta?.dataset.nh||!n)return;
+ const dh=Math.abs(ta.offsetHeight-ta.dataset.nh),dw=Math.abs(ta.offsetWidth-ta.dataset.nw);if(dh<4&&dw<4)return;const c=noteCfg();
+ if(dh>=4)n.h=Math.min(c.mh,ta.offsetHeight);if(dw>=4){n.w=Math.min(c.mw,ta.offsetWidth);ta.style.width=''}save();fit()});
+// swipe on the note's top bar only, so text selection and scrolling are untouched
+let nsw=null;
+nroot.addEventListener('pointerdown',e=>{if(!e.target.closest('.nbar'))return;e.stopPropagation();nsw=S.noteSwipe&&e.pointerType!=='mouse'&&!e.target.closest('button,select')?{x:e.clientX,y:e.clientY}:null});
+document.addEventListener('pointerup',e=>{if(!nsw)return;const dx=e.clientX-nsw.x,dy=e.clientY-nsw.y;nsw=null;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy))nextNote()});
+function noteSettings(){const c=noteCfg(),num=(k,t)=>`<label>${t} <input type="number" data-ns="${k}" value="${c[k]}"></label>`;
+ return `<div id="noteBox"><label>Default destination <select data-ns="dest">${destList().map(d=>`<option value="${d}" ${c.dest===d?'selected':''}>${DESTS[d]}</option>`).join('')}</select></label>
+ <p>Destinations</p>${Object.entries(DESTS).map(([d,t])=>`<label><input type="checkbox" data-non="${d}" ${c.on[d]&&(d!=='file'||canFile)?'checked':''} ${d==='local'||d==='file'&&!canFile?'disabled':''}> ${t}${d==='file'&&!canFile?' (not supported in this browser)':''}</label>`).join('')}
+ ${num('w','Initial width (px)')}${num('h','Initial height (px)')}${num('mw','Maximum width (px)')}${num('mh','Maximum height (px)')}
+ <label><input type="checkbox" data-ns="auto" ${c.auto?'checked':''}> Automatic expansion</label><label><input type="checkbox" data-s="noteSwipe" ${S.noteSwipe?'checked':''}> Swipe the note bar to change note</label>
+ <div class="nprev" aria-label="Size preview"><div style="width:${c.mw/12}%;height:${c.mh/5}px"><div style="width:${c.w/c.mw*100}%;height:${c.h/c.mh*100}%"></div></div></div><small>Inner box: initial size. Outer box: maximum.</small>
+ <button type="button" data-nreset>Reset note sizes to default</button></div>`}
+function applyCfg(k,v){S.noteCfg={...noteCfg(),[k]:v};S.noteCfg=noteCfg();redraw();paintNotes();window.pack?.()}
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.ns)applyCfg(d.ns,t.type==='checkbox'?t.checked:t.value);else if(d.non)applyCfg('on',{...noteCfg().on,[d.non]:t.checked})});
+document.addEventListener('click',e=>{if(!('nreset'in e.target.dataset))return;const{dest,on}=noteCfg();S.noteCfg={dest,on};for(const n of S.noteList)n.w=n.h=0;redraw();paintNotes();window.pack?.()});
+addEventListener('resize',()=>requestAnimationFrame(fit));
+addEventListener('online',()=>openNotes().forEach(queue));
+window.fbNote=()=>fb('switch');
+body.notes=()=>'<div id="notes"></div>';
+paintNotes();gridHtml='';render();openNotes().forEach(queue);
