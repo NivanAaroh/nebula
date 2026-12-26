@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neb-v8';
+const CACHE_NAME = 'neb-v9';
 
 const FILES = [
   './',
@@ -76,3 +76,5 @@ self.addEventListener('activate', event => {
       .then(() => self.clients.claim())
   );
 });
+
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(l=>l[0]?l[0].focus():clients.openWindow('./')))});

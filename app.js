@@ -106,7 +106,7 @@ document.addEventListener('click',e=>{const x=e.target.dataset.appx;
  if(apps().some(a=>a.u===u))return alert('That app is already added.');
  addApp(classify(n,u),n,u,/^[\w.]+$/.test(p)?p:'');redraw()});
 document.addEventListener('click',e=>{if(e.target.id==='testApp')location.assign(intent('test=1',location.origin+'/?launcher=missing'))});
-if(new URLSearchParams(location.search).has('launcher')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('This browser could not reach Nebula Launcher. Install nebula-launcher-1.4.apk, then open this site in Chrome and test again.'),300)}
+if(new URLSearchParams(location.search).has('launcher')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('This browser could not reach Nebula Launcher. Install nebula-launcher-1.5.apk, then open this site in Chrome and test again.'),300)}
 const BROWSERS={chrome:['Chrome','com.android.chrome','googlechromes://'],edge:['Edge','com.microsoft.emmx','microsoft-edge-https://'],brave:['Brave','com.brave.browser','brave://open-url?url='],firefox:['Firefox','org.mozilla.firefox','firefox://open-url?url='],samsung:['Samsung Internet','com.sec.android.app.sbrowser'],opera:['Opera','com.opera.browser'],jio:['JioSphere','com.jio.web']};
 function browse(u){const url=safe(u),b=BROWSERS[S.browser];
  if(b&&OS==='android'&&!url.includes('#'))return location.assign(`intent://${url.replace(/^https?:\/\//i,'')}#Intent;scheme=${url.split(':')[0]};package=${b[1]};S.browser_fallback_url=${encodeURIComponent(url)};end`);
@@ -162,13 +162,14 @@ function side(){const g={};apps().forEach(a=>(g[a.c]??=[]).push(a));
  const cat=$('#side details[open] summary')?.title;
  const html=`<button id="navT" aria-label="Navigation" aria-expanded="${$('#side').classList.contains('open')}"></button><div id="navL">`+Object.entries(g).map(([c,l])=>`<details name="cat" ${c===cat?'open':''}><summary title="${esc(c)}">${tile(BY[c]||'folder',HUE[c]??220)} ${esc(c)}</summary>${l.map(link).join('')}</details>`).join('')+phoneMenu(cat)+'</div>';
  if(html!==sideHtml)$('#side').innerHTML=sideHtml=html}
-let wx='Set a city to see the forecast.',timer={left:0,end:0,brk:false};
+let wx='Set a city to see the forecast.',timer={left:0,end:0,brk:false},tmsg='';
+try{const t=JSON.parse(localStorage.neb_timer);if(t&&typeof t.end==='number')timer=t}catch{}
 const body={
  clock:()=>`<p class="big" id="time"></p><div id="date"></div>`,
  weather:()=>`<input class="full" data-k="city" value="${esc(S.city)}" placeholder="City (used if location is off)" aria-label="City">${OK}<button type="button" data-loc>Update location</button>${wx}`,
  tasks:()=>`<form id="add"><input name="x" placeholder="New task" required> <input type="date" name="due" aria-label="Due date"> <select name="pr" aria-label="Priority"><option>Normal</option><option>High</option></select> <button>Add task</button></form><ul>${S.tasks.map((t,i)=>`<li><input type="checkbox" data-c="${i}" ${t.done?'checked':''} aria-label="Done"><span class="${t.done?'done':''}">${t.pr==='High'?'<em>High</em> ':''}${esc(t.x)} <small>${esc(t.due)}</small></span><button data-e="${i}">Edit</button><button data-x="${i}" aria-label="Delete">×</button></li>`).join('')||'<li>No tasks yet.</li>'}</ul>`,
  notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
- focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button>`,
+ focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button><div class="fx-row">${OS==='android'?'<button type="button" id="clockT">Use phone clock</button>':''}<button type="button" id="dnd">${OS==='android'?'Do Not Disturb on/off':'Focus Mode'}</button></div><p class="hint" id="thint">${tmsg}</p>`,
  google:()=>window.gview?.()||'Loading.',
  links:()=>favMain(),
  system:()=>`<div id="sys"></div>${/Android/i.test(navigator.userAgent)?'<button type="button" id="native">NFC, Wi-Fi, RAM and more</button>':''}`};
@@ -267,9 +268,31 @@ function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e&&e.textContent!
  set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours())+(S.name.trim()?', '+S.name.trim():''));quote(n);
  set('#time',n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:S.h12}));set('#date',n.toLocaleDateString([],{dateStyle:'full'}));
  let s=timer.end?Math.ceil((timer.end-Date.now())/1000):timer.left||(timer.brk?S.brk:S.work)*60;
- if(timer.end&&s<=0){timer={left:0,end:0,brk:!timer.brk};s=(timer.brk?S.brk:S.work)*60;alert(timer.brk?'Focus session done. Take a break.':'Break over.')}
+ if(timer.end&&s<=0){timer={left:0,end:0,brk:!timer.brk};s=(timer.brk?S.brk:S.work)*60;finish(timer.brk?'Focus session done. Take a break.':'Break over.')}
  set('#pomo',`${timer.brk?'Break ':''}${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);timer.shown=s}
-const go=()=>{timer.end?(timer.left=timer.shown,timer.end=0):timer.end=Date.now()+timer.shown*1000;tick()};
+const go=()=>{timer.end?(timer.left=timer.shown,timer.end=0):timer.end=Date.now()+timer.shown*1000;arm();tick()};
+// Timer alarm. A web page cannot promise to ring once the browser suspends or closes it, and says so below.
+let alarmCtx,alarmNodes=[],alarmT=0;
+function hint(t){tmsg=t;const e=$('#thint');if(e)e.textContent=t}
+function silence(){for(const o of alarmNodes)try{o.stop()}catch{}alarmNodes=[]}
+function beep(delay){try{alarmCtx??=new(window.AudioContext||window.webkitAudioContext)();alarmCtx.resume().catch(()=>{});
+ for(let i=0;i<8;i++){const o=alarmCtx.createOscillator(),v=alarmCtx.createGain(),t=alarmCtx.currentTime+delay+i*.45;o.frequency.value=i%2?880:988;v.gain.value=.25;o.connect(v).connect(alarmCtx.destination);o.start(t);o.stop(t+.3);alarmNodes.push(o)}}catch{}}
+function arm(){silence();clearTimeout(alarmT);try{localStorage.neb_timer=JSON.stringify({left:timer.left,end:timer.end,brk:timer.brk})}catch{}
+ if(!timer.end)return hint('');const ms=Math.max(0,timer.end-Date.now());beep(ms/1000);alarmT=setTimeout(()=>tick(),ms+50);
+ if(window.Notification?.permission==='default')Notification.requestPermission().then(arm).catch(()=>{});
+ hint(window.Notification?.permission==='granted'?'Alarm and notification set. Keep Nebula open: a suspended or closed browser may not ring.':'Sound only, while Nebula stays open. Allow notifications for an alert.')}
+async function finish(text){clearTimeout(alarmT);try{localStorage.neb_timer=JSON.stringify({left:0,end:0,brk:timer.brk})}catch{}
+ if(!alarmNodes.length)beep(0);setTimeout(()=>alarmNodes=[],4000);hint(text);
+ if(window.Notification?.permission!=='granted')return;const o={body:text,tag:'neb-timer',renotify:true,requireInteraction:true,icon:'favicon/web-app-manifest-192x192.png'};
+ try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification('Nebula timer',o);else new Notification('Nebula timer',o)}catch{}}
+function phoneClock(){const sec=Math.max(1,Math.min(86400,timer.end?Math.ceil((timer.end-Date.now())/1000):timer.shown));
+ if(!timer.end)go();silence();hint('Sent to your phone clock. Pause and Reset here do not change it; stop it in the Clock app.');
+ location.assign(intent('timer='+sec,location.origin+'/?launcher=missing'))}
+function focusMode(){if(OS==='android')return location.assign(intent('dnd=1',location.origin+'/?launcher=missing'));
+ if(OS==='ios'){hint('Create a shortcut named “Nebula Focus” with the Set Focus action. Nebula runs that shortcut.');return location.assign('shortcuts://run-shortcut?name=Nebula%20Focus')}
+ if(/Windows/.test(navigator.userAgent)){hint('A website cannot switch Focus on. Opening Windows Focus settings.');return location.assign('ms-settings:quiethours')}
+ hint('A website cannot switch Focus on here. Open Focus or Do Not Disturb in your system settings.')}
+document.addEventListener('click',e=>{if(e.target.id==='clockT')phoneClock();else if(e.target.id==='dnd')focusMode()});
 async function locate(force){let c,st;try{c=JSON.parse(localStorage.neb_geo)}catch{}
  try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch{}
  if(!navigator.geolocation||st==='denied')return null;
@@ -331,7 +354,7 @@ document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=
  else if(d.i)return run(d.i);
  else if(t.id==='bPal')return palette();else if(t.id==='bSet')return settings();else if(t.id==='close')return $('#set').close();
  else if(t.id==='bFull'){S.fs=!document.fullscreenElement;save();return S.fs?document.documentElement.requestFullscreen?.():document.exitFullscreen()}
- else if(t.id==='go')return go();else if(t.id==='rs'){timer={left:0,end:0,brk:false};return tick()}
+ else if(t.id==='go')return go();else if(t.id==='rs'){timer={left:0,end:0,brk:false};arm();return tick()}
  else if(t.id==='auth')return window.auth?.();
  else if(t.id==='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='nebula.json';return l.click()}
  else if(t.id==='clr'){S.history=[]}
@@ -519,15 +542,20 @@ N.userAgentData?.getHighEntropyValues(['model','platformVersion']).then(v=>{info
 async function slow(){try{info.st=await N.storage.estimate()}catch{}try{info.bat=await N.getBattery()}catch{}
  try{info.loc=(await N.permissions.query({name:'geolocation'})).state}catch{}
  try{const d=await N.mediaDevices.enumerateDevices(),n=k=>d.filter(x=>x.kind===k).length;info.media=`${n('videoinput')} camera, ${n('audioinput')} mic, ${n('audiooutput')} speaker`}catch{}}
-const ring=(label,p,text)=>`<div class="ring" style="--p:${Math.round(p)}"><b>${text}</b><span>${label}</span></div>`;
 function paint(){const el=document.querySelector('#sys');if(!el||el.firstChild&&!seen())return;const c=N.connection,m=performance.memory,{bat,st}=info,up=Math.floor((Date.now()-start)/1000);
- const rings=[bat&&ring(bat.charging?'Charging':'Battery',bat.level*100,Math.round(bat.level*100)+'%'),m&&ring('Tab memory',m.usedJSHeapSize/m.jsHeapSizeLimit*100,Math.round(m.usedJSHeapSize/1048576)+' MB'),st?.quota&&ring('Site storage',st.usage/st.quota*100,(st.usage/1048576).toFixed(1)+' MB')].filter(Boolean).join('');
- const rows=[['Network',N.onLine?'Online':'Offline'],['Connection',c?.type],['Speed class',c?.effectiveType?.toUpperCase()],['Downlink',c?.downlink&&c.downlink+' Mbps'],['Latency',c?.rtt!=null&&c.rtt+' ms'],['Data saver',c&&(c.saveData?'On':'Off')],
- ['Location access',info.loc&&{granted:'Allowed',denied:'Blocked',prompt:'Not yet allowed'}[info.loc]],['Device RAM',N.deviceMemory&&'about '+N.deviceMemory+' GB'],['CPU threads',N.hardwareConcurrency],['Frame rate',fps&&fps+' fps'],['GPU',info.gpu],
- ['Device',info.model],['Platform',info.os||N.platform],['Browser',/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':N.brave?'Brave':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Other'],
- ['Screen',`${Math.round(screen.width*devicePixelRatio)} × ${Math.round(screen.height*devicePixelRatio)}`],['Media devices',info.media],['Sharing',N.share?'Supported':'Not supported'],['Web NFC','NDEFReader' in window?'Supported':'Not supported'],
- ['Storage free',st?.quota&&gb(st.quota-st.usage)+' for this site'],['Language',N.language],['Time zone',Intl.DateTimeFormat().resolvedOptions().timeZone],['Session',`${Math.floor(up/60)}m ${up%60}s`]];
- const out=`<div class="rings">${rings}</div><dl>${rows.filter(r=>r[1]||r[1]===0).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;if(el.innerHTML!==out)el.innerHTML=out}
+ const level=bat&&Math.round(bat.level*100),used=st?.quota?st.usage/st.quota*100:null,heap=m?m.usedJSHeapSize/m.jsHeapSizeLimit*100:null;
+ const rate=(v,warn,bad)=>v>=bad?'bad':v>=warn?'warn':'ok';
+ const sections=[
+ ['Power',[['Battery',bat&&level+'%',bat&&(bat.charging||level>20?'ok':level>10?'warn':'bad'),level],['Charging',bat&&(bat.charging?'Yes':'No')]]],
+ ['Network',[['Network',N.onLine?'Online':'Offline',N.onLine?'ok':'bad'],['Connection',c?.type],['Speed class',c?.effectiveType?.toUpperCase(),c&&(/2g/.test(c.effectiveType)?'warn':'ok')],['Downlink',c?.downlink&&c.downlink+' Mbps'],['Latency',c?.rtt!=null&&c.rtt+' ms',c?.rtt!=null&&rate(c.rtt,600,1500)],['Data saver',c&&(c.saveData?'On':'Off')]]],
+ ['Performance',[['Tab memory',m&&Math.round(m.usedJSHeapSize/1048576)+' MB',m&&rate(heap,70,90),heap],['Device RAM',N.deviceMemory&&'about '+N.deviceMemory+' GB'],['CPU threads',N.hardwareConcurrency],['Frame rate',fps&&fps+' fps',fps&&(fps<20?'bad':fps<40?'warn':'ok')],['GPU',info.gpu]]],
+ ['Storage',[['Site storage',st&&(st.usage/1048576).toFixed(1)+' MB',used!=null&&rate(used,80,95),used],['Storage free',st?.quota&&gb(st.quota-st.usage)+' for this site']]],
+ ['Device',[['Device',info.model],['Platform',info.os||N.platform],['Browser',/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':N.brave?'Brave':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Other'],['Screen',`${Math.round(screen.width*devicePixelRatio)} × ${Math.round(screen.height*devicePixelRatio)}`],['Language',N.language],['Time zone',Intl.DateTimeFormat().resolvedOptions().timeZone],['Session',`${Math.floor(up/60)}m ${up%60}s`]]],
+ ['Access and features',[['Location access',info.loc&&{granted:'Allowed',denied:'Blocked',prompt:'Not yet allowed'}[info.loc],info.loc==='granted'?'ok':info.loc==='denied'?'warn':''],['Media devices',info.media],['Sharing',N.share?'Supported':'Not supported'],['Web NFC','NDEFReader' in window?'Supported':'Not supported']]]];
+ const all=sections.flatMap(x=>x[1]),bad=all.filter(r=>r[1]&&r[2]==='bad'),warn=all.filter(r=>r[1]&&r[2]==='warn');
+ const state=bad.length?'bad':warn.length?'warn':'ok',note=[...bad,...warn].map(r=>r[0]).join(', ');
+ const out=`<p class="sys-top t-${state}"><i></i><strong>${{ok:'Healthy',warn:'Needs attention',bad:'Problem detected'}[state]}</strong><span>${note?'Check: '+note:'No issues in the available readings'}</span></p><div class="sys-grid">${sections.map(([title,list])=>{const rows=list.filter(r=>r[1]||r[1]===0);return rows.length?`<section><h3>${title}</h3><dl>${rows.map(([k,v,tone,p])=>`<div class="${tone?'t-'+tone:''}"><dt><i></i>${k}</dt><dd>${esc(v)}</dd>${p!=null&&p!==false?`<meter min="0" max="100" value="${Math.round(p)}" aria-label="${k}"></meter>`:''}</div>`).join('')}</dl></section>`:''}).join('')}</div>`;
+ if(el.innerHTML!==out)el.innerHTML=out}
 window.paintSys=paint;slow().then(paint);setInterval(paint,3000);setInterval(()=>{if(seen()){slow();sample()}},15000);setTimeout(sample,2000);
 document.addEventListener('click',e=>{if(e.target.id==='native')location.assign(intent('sys=1',location.origin+'/?launcher=missing'))})})();
 

@@ -118,16 +118,9 @@ body::before{translate:none}
 h1{overflow-wrap:anywhere}
 
 .w.min{align-self:start}.w.min>:not(h2){display:none!important}
-.rings{display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.ring{width:92px;height:92px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--bg) 82%,transparent 83% 99%,#0000),conic-gradient(var(--a) calc(var(--p)*1%),#8883 0);filter:drop-shadow(0 0 8px #8fb8ff66)}
-.ring span{font-size:10px;opacity:.7}
-#sys dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:0 0 10px}
-#sys dl div{padding:6px 10px;border-left:2px solid var(--a);background:rgba(var(--panel),.06);border-radius:0 8px 8px 0;min-width:0}
-#sys dt{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.65}#sys dd{margin:0;font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}
 
 #grid{display:block;position:relative}
 .w{display:flex;flex-direction:column}.w>*{flex:none}.w>textarea{flex:1 0 auto}
-#sys{display:flex;flex-wrap:wrap;gap:16px;align-items:center}#sys .rings{flex:1 1 110px;margin:0}#sys dl{flex:8 1 280px}
 /* Edit mode */
 body:not([data-edit]) [data-mv],body:not([data-edit]) [data-sz]{display:none}
 body:not([data-edit]) .w h2{cursor:default;touch-action:auto}
@@ -176,7 +169,6 @@ body::before{will-change:transform}
 .w.row>.wb>*{flex:1 1 200px;min-width:0;margin-top:0;margin-bottom:0}
 .w.row>.wb>button{flex:0 0 auto}
 .w.row>.wb>textarea{flex-basis:100%}
-.w:not(.row) #sys{flex-direction:column;align-items:stretch}.w:not(.row) #sys>*{flex:none}
 
 /* Favorites */
 .w[data-id=links]>.wb,.w[data-id^="fav:"]>.wb{max-height:min(420px,60vh);overflow:auto}
@@ -187,9 +179,6 @@ body::before{will-change:transform}
 #favBox .drow input{flex:1;min-width:0}
 
 /* System metric tiles: compact wrapped grid without full-height dividers */
-.w[data-id="system"] .wb,
-#sys{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px;align-items:stretch;max-height:none;overflow:visible}
-#sys>*{min-width:0;border-left:0!important;border-right:0!important;padding:10px 12px;border-radius:12px;background:rgba(var(--panel),.55)}
 .w.row>.wb{align-items:stretch}
 
 /* One typeface everywhere */
@@ -213,3 +202,20 @@ body::before{will-change:transform}
 .w:not(.row):has([data-next])>.wb{touch-action:pan-y pinch-zoom}
 .ftools{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 #favBox details{margin:6px 0}#favBox select{width:100%}#favBox input[type=color]{flex:none;width:44px;height:40px;padding:2px}
+/* System status */
+#sys{container-type:inline-size;width:100%;min-width:0}
+.sys-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.sys-top span{font-size:13px;color:var(--muted)}
+.sys-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@container (min-width:520px){.sys-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (min-width:880px){.sys-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sys-grid section{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+#sys h3{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--a)}#sys dl{margin:0}
+#sys dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:2px 10px;padding:5px 0;border-top:1px solid #8883;font-size:13px}
+#sys dl div:first-child{border-top:0}
+#sys dt{display:flex;align-items:center;gap:8px;color:var(--muted)}#sys dd{margin:0;text-align:right;overflow-wrap:anywhere}
+#sys i{flex:none;width:8px;height:8px;border-radius:50%;background:#8a90b0;--tone:#8a90b0}
+#sys .t-ok i{background:#35c27a}#sys .t-warn i{background:#f0a83c}#sys .t-bad i{background:#f0605d}
+.sys-top.t-ok{border-color:#35c27a88}.sys-top.t-warn{border-color:#f0a83c88}.sys-top.t-bad{border-color:#f0605d88}
+#sys meter{grid-column:1/-1;width:100%;height:8px}
+.fx-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.hint{margin:8px 0 0;font-size:13px;color:var(--muted)}.hint:empty{display:none}
