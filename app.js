@@ -25,7 +25,7 @@ const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.g
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites',system:'System',google:'Google today'};
 const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather': 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z', 'tasks': 'M9 11l3 3 8-8M20 12v7H4V5h11', 'notes': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', 'focus': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'comm': 'M4 5h16v11H8l-4 4z', 'links': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'system': 'M3 5h18v11H3zM8 20h8M12 16v4', 'google': 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},panels:[],pcolor:{},favStack:true,favAt:'',stacks:[],swipe:true,haptic:true,sound:false,d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
 if(!S.v){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
@@ -176,15 +176,81 @@ const body={
 const cleanG=s=>String(s??'').replace(/[<>&"'|]/g,'').trim().slice(0,30);
 const favGroup=u=>cleanG(S.favGroup[u]);
 function favApps(){const a=apps();return S.fav.map(u=>a.find(x=>x.u===u)).filter(Boolean)}
-const favGroups=()=>[...new Set(favApps().map(x=>favGroup(x.u)).filter(Boolean))];
+// Panels: ordered names in S.panels, one panel per app in S.favGroup, so entries are never duplicated
+function favGroups(){S.panels=[...new Set([...S.panels,...Object.values(S.favGroup)].map(cleanG).filter(Boolean))];return S.panels}
 const tiles=l=>`<div class="tiles">${l.map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${logo(x)}${esc(x.n)}</a>`).join('')}</div>`;
-function favMain(){const all=favApps();if(!all.length)return '<div class="tiles">Star an app to pin it here.</div>';
- const loose=all.filter(x=>!favGroup(x.u));
- return (loose.length?tiles(loose):'')+favGroups().filter(g=>!S.favSplit.includes(g)).map(g=>`<div class="fgroup"><h3>${g}<button type="button" data-split="${g}" title="Show as its own card" aria-label="Split ${g} into its own card">⇱</button></h3>${tiles(all.filter(x=>favGroup(x.u)===g))}</div>`).join('')}
-const favCard=g=>`<button type="button" class="merge" data-merge="${g}">Merge into Favorites</button>${tiles(favApps().filter(x=>favGroup(x.u)===g))}`;
+const tint=g=>S.pcolor[g]?` style="--pc:${esc(S.pcolor[g])}"`:'';
+const MANAGE='<button type="button" class="merge" data-panels>Manage panels</button>';
+const bar=(key,names,at)=>`<div class="sbar" role="group" aria-label="Panel switcher"><strong>${esc(names[at])}</strong><span>${names.map((n,i)=>`<i class="${i===at?'on':''}"></i>`).join('')}</span><small>${at+1} of ${names.length}</small><button type="button" data-next="${esc(key)}" aria-label="Show next panel">›</button></div>`;
+function favDeck(){const all=favApps(),loose=all.filter(x=>!favGroup(x.u));
+ const d=favGroups().filter(g=>!S.favSplit.includes(g)).map(g=>({g,l:all.filter(x=>favGroup(x.u)===g)}));
+ if(loose.length)d.unshift({g:'',l:loose});return d}
+function favMain(){const d=favDeck(),split=g=>`<button type="button" data-split="${g}" title="Show as its own card" aria-label="Split ${g} into its own card">⇱</button>`;
+ if(!d.length)return '<p>Star an app to pin it here.</p>'+MANAGE;
+ const panel=(x,head)=>`<div class="fgroup"${tint(x.g)}>${x.g?`<h3>${head?x.g:''}${split(x.g)}</h3>`:''}${x.l.length?tiles(x.l):'<p>No apps in this panel yet.</p>'}</div>`;
+ const tools=`<div class="ftools">${d.length>1?`<button type="button" class="merge" data-fstack>${S.favStack?'Show all':'Stack panels'}</button>`:''}${MANAGE}</div>`;
+ if(!S.favStack||d.length<2)return d.map(x=>panel(x,true)).join('')+tools;
+ const at=Math.max(0,d.findIndex(x=>x.g===S.favAt));
+ return bar('fav',d.map(x=>x.g||'Favorites'),at)+panel(d[at],false)+tools}
+const favCard=g=>`<div${tint(g)} class="fgroup"><button type="button" class="merge" data-merge="${g}">Merge into Favorites</button>${tiles(favApps().filter(x=>favGroup(x.u)===g))}</div>`;
 function syncFav(){for(const id in W)if(id.startsWith('fav:')){delete W[id];delete ICO[id]}
  for(const g of favGroups())if(S.favSplit.includes(g)){W['fav:'+g]=g;ICO['fav:'+g]=ICO.links}}
-function favEditor(){const l=favApps();return `<div id="favBox"><p>Favorite groups (type the same name to group apps)</p>${l.map(x=>`<div class="drow"><span>${esc(x.n)}</span><input data-fg="${esc(x.u)}" value="${esc(favGroup(x.u))}" placeholder="Group" aria-label="Group for ${esc(x.n)}"></div>`).join('')||'<p>Star an app first.</p>'}</div>`}
+function favEditor(){const names=favGroups(),all=favApps(),every=apps().sort((a,b)=>az(a.n,b.n));
+ return `<div id="favBox"><p>Favorite panels</p><div class="drow"><input id="pNew" list="pIdeas" maxlength="30" placeholder="New panel name" aria-label="New panel name"><datalist id="pIdeas"><option value="Entertainment"><option value="AI Tools"><option value="Productivity"></datalist><button type="button" data-padd>Create</button></div>
+ ${names.map((g,i)=>`<details data-pn="${g}"><summary>${g} (${all.filter(x=>favGroup(x.u)===g).length})</summary><div class="drow"><input data-prename="${g}" value="${g}" maxlength="30" aria-label="Rename ${g}"><input type="color" data-pcolor="${g}" value="${esc(S.pcolor[g]||S.accent)}" aria-label="Colour for ${g}"><button type="button" data-pmove="${i}:-1" aria-label="Move ${g} up">↑</button><button type="button" data-pmove="${i}:1" aria-label="Move ${g} down">↓</button><button type="button" data-pdel="${g}" aria-label="Delete ${g}">×</button></div>
+ ${all.filter(x=>favGroup(x.u)===g).map(x=>`<div class="drow"><span>${esc(x.n)}</span><button type="button" data-pout="${esc(x.u)}" aria-label="Remove ${esc(x.n)} from ${g}">Remove</button></div>`).join('')}
+ <select data-pin="${g}" aria-label="Add an app to ${g}"><option value="">Add an app…</option>${every.filter(a=>favGroup(a.u)!==g).map(a=>`<option value="${esc(a.u)}">${esc(a.n)}</option>`).join('')}</select></details>`).join('')}</div>`}
+function renamePanel(from,to){to=cleanG(to);if(!to||to===from)return;
+ S.panels=[...new Set(S.panels.map(x=>x===from?to:x))];for(const u in S.favGroup)if(S.favGroup[u]===from)S.favGroup[u]=to;
+ S.favSplit=[...new Set(S.favSplit.map(x=>x===from?to:x))];if(S.pcolor[from]){S.pcolor[to]=S.pcolor[from];delete S.pcolor[from]}
+ for(const st of S.stacks)if(st)st.forEach((id,i)=>{if(id==='fav:'+from)st[i]='fav:'+to});for(const k of['d','m'])for(const w of S[k])if(w.id==='fav:'+from)w.id='fav:'+to}
+document.addEventListener('click',e=>{const t=e.target,d=t.dataset;
+ if('panels'in d){stab='Apps';settings();return $('#favBox').scrollIntoView()}
+ if('fstack'in d){S.favStack=!S.favStack;save();return render()}
+ if('padd'in d){const n=cleanG($('#pNew').value);if(!n||favGroups().includes(n))return;S.panels.push(n)}
+ else if(d.pmove){const[i,m]=d.pmove.split(':').map(Number),p=S.panels;if(p[i+m]===undefined)return;[p[i],p[i+m]]=[p[i+m],p[i]]}
+ else if(d.pdel){if(!confirm(`Delete the panel "${d.pdel}"? Its apps stay in Favorites.`))return;S.panels=S.panels.filter(x=>x!==d.pdel);S.favSplit=S.favSplit.filter(x=>x!==d.pdel);delete S.pcolor[d.pdel];for(const u in S.favGroup)if(S.favGroup[u]===d.pdel)delete S.favGroup[u]}
+ else if(d.pout)delete S.favGroup[d.pout];
+ else return;
+ redraw()});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(d.prename)renamePanel(d.prename,t.value);else if(d.pcolor)S.pcolor[d.pcolor]=t.value;
+ else if(d.pin&&t.value){if(!S.fav.includes(t.value))S.fav.push(t.value);S.favGroup[t.value]=d.pin}
+ else return;redraw()});
+
+// Widget stacks: the first id of each stack is the visible card. Edit mode shows every card.
+const stackOf=id=>S.stacks.findIndex(st=>st?.includes(id));
+function deckFor(id,list){const n=stackOf(id);if(n<0||document.body.dataset.edit)return null;const l=S.stacks[n].filter(x=>list.some(w=>w.id===x));return l.length>1?l:null}
+function stacked(list){const done=new Set();return list.map(w=>{const d=deckFor(w.id,list);if(!d)return w;const n=stackOf(w.id);if(done.has(n))return null;done.add(n);return list.find(x=>x.id===d[0])}).filter(Boolean)}
+function stackEditor(){return `<div id="stackBox"><p>Widget stacks (widgets with the same number share one space)</p>${L().map(w=>`<div class="drow"><span>${W[w.id]}</span><select data-stack="${esc(w.id)}" aria-label="Stack for ${W[w.id]}"><option value="-1">Not stacked</option>${[0,1,2,3].map(n=>`<option value="${n}" ${stackOf(w.id)===n?'selected':''}>Stack ${n+1}</option>`).join('')}</select></div>`).join('')}</div>`}
+document.addEventListener('change',e=>{const id=e.target.dataset.stack;if(!id)return;const n=+e.target.value;
+ S.stacks=[0,1,2,3].map(i=>(S.stacks[i]||[]).filter(x=>x!==id));if(n>=0)S.stacks[n].push(id);redraw()});
+function nextPanel(key){
+ if(key==='fav'){const d=favDeck();if(d.length<2)return;const at=Math.max(0,d.findIndex(x=>x.g===S.favAt));S.favAt=d[(at+1)%d.length].g}
+ else{const n=stackOf(key);if(n<0)return;const st=S.stacks[n],shown=L().filter(w=>w.on).map(w=>w.id);do st.push(st.shift());while(!shown.includes(st[0]))}
+ fb('switch');save();render();
+ const id=key==='fav'?'links':S.stacks[stackOf(key)][0],el=$(`.w[data-id="${CSS.escape(id)}"]`);
+ if(el&&!S.still&&!matchMedia('(prefers-reduced-motion:reduce)').matches)el.querySelector('.wb').animate([{opacity:0,transform:'translateY(10px) scale(.97)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+ el?.querySelector('[data-next]')?.focus({preventScroll:true})}
+document.addEventListener('click',e=>{const k=e.target.closest('[data-next]')?.dataset.next;if(k)nextPanel(k)});
+// Swipe (touch or pen only) on a stacked card. Controls, edit mode and horizontal scrollers are left alone.
+let sw=null,swiped=0;
+document.addEventListener('pointerdown',e=>{sw=null;const el=e.target.closest('.w');if(!S.swipe||e.pointerType==='mouse'||!el||document.body.dataset.edit||!el.querySelector('[data-next]')||e.target.closest('input,textarea,select,button'))return;
+ for(let n=e.target;n&&n!==el;n=n.parentElement)if(n.scrollWidth>n.clientWidth+4&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
+ sw={x:e.clientX,y:e.clientY,key:el.querySelector('[data-next]').dataset.next}});
+document.addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y,k=sw.key;sw=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)){swiped=Date.now();nextPanel(k)}});
+document.addEventListener('pointercancel',()=>sw=null);
+document.addEventListener('click',e=>{if(Date.now()-swiped<350&&e.target.closest('a[data-u]')){e.preventDefault();e.stopPropagation()}},true);
+
+// Feedback: separate switches for vibration and sound. Timer alerts do not use this.
+let ac,fbAt=0;
+function fb(kind='tap'){const now=Date.now();if(now-fbAt<70)return;fbAt=now;
+ if(S.haptic)try{navigator.vibrate?.({tap:12,open:[8,30,8],close:8,switch:[10,40,10]}[kind])}catch{}
+ if(!S.sound)return;try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});
+  const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.type='sine';o.frequency.setValueAtTime({tap:660,open:520,close:420,switch:587}[kind],t);if(kind==='switch'||kind==='open')o.frequency.linearRampToValueAtTime(784,t+.07);
+  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.035,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.1)}catch{}}
+document.addEventListener('click',e=>{const x=e.target.closest('button,a,summary,input[type=checkbox]');if(!x||x.dataset.next)return;
+ fb(x.matches('summary')?(x.parentElement.open?'close':'open'):x.id==='navT'?($('#side').classList.contains('open')?'close':'open'):'tap')},true);
 function render(){syncFav();for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id]);
  for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.id===id))S[k].push({id,s:1,on:true});
  for(const k of['d','m'])for(const w of S[k])w.h??=false;
@@ -194,7 +260,7 @@ function render(){syncFav();for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id])
  dock();
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
- side();const grid=L().filter(w=>w.on).map(w=>`<article class="w s${w.s}${w.min?' min':''}${w.h?' row':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button> <button data-or aria-label="Switch orientation" aria-pressed="${!!w.h}">⇆</button></span></h2><div class="wb">${body[w.id]?body[w.id]():favCard(w.id.slice(4))}</div></article>`).join('');
+ side();const shown=L().filter(w=>w.on),grid=stacked(shown).map(w=>`<article class="w s${w.s}${w.min?' min':''}${w.h?' row':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button> <button data-or aria-label="Switch orientation" aria-pressed="${!!w.h}">⇆</button></span></h2>${(d=>d?bar(w.id,d.map(x=>W[x]),0):'')(deckFor(w.id,shown))}<div class="wb">${body[w.id]?body[w.id]():favCard(w.id.slice(4))}</div></article>`).join('');
  if(grid!==gridHtml){$('#grid').innerHTML=gridHtml=grid;window.paintSys?.()}
  window.fxSync?.();tick()}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e&&e.textContent!==String(v))e.textContent=v};
@@ -241,6 +307,10 @@ function settings(){const d=$('#set'),f=(k,n,t,x='')=>`<label>${n} <input type="
  <label>Contacts, one per line: Name|Number<textarea rows="5" data-s="contacts">${esc(S.contacts)}</textarea></label>
  ${f('cc','Country code for 10-digit numbers','text','maxlength="4"')}
  ${favEditor()}
+ ${stackEditor()}
+ <label><input type="checkbox" data-s="swipe" ${S.swipe?'checked':''}> Swipe to switch stacked panels</label>
+ <label><input type="checkbox" data-s="haptic" ${S.haptic?'checked':''} ${navigator.vibrate?'':'disabled'}> Haptic feedback${navigator.vibrate?'':' (not supported on this device)'}</label>
+ <label><input type="checkbox" data-s="sound" ${S.sound?'checked':''}> Interaction sound effects</label>
  ${appEditor()}
  <label>Advanced: edit the app list: Category|Name|URL<textarea rows="8" data-s="apps">${esc(S.apps)}</textarea></label>
  <label>Search providers: prefix|Name|URL with %s<textarea rows="6" data-s="providers">${esc(S.providers)}</textarea></label>
@@ -284,7 +354,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 let drag;
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('.w');if(!el||!document.body.dataset.edit||e.button||!e.isPrimary||e.target.closest('button,input,textarea,select,a,label'))return;
  const r=el.getBoundingClientRect();drag={el,x:e.clientX,y:e.clientY,gx:e.clientX-r.left,gy:e.clientY-r.top,title:!!e.target.closest('h2'),armed:false,on:false};
- drag.timer=setTimeout(()=>{if(drag){drag.armed=true;lift();navigator.vibrate?.(30)}},350)});
+ drag.timer=setTimeout(()=>{if(drag){drag.armed=true;lift();fb()}},350)});
 function lift(){drag.el.style.transform='';drag.el.classList.add('drag');document.body.classList.add('dragging');getSelection().removeAllRanges()}
 function follow(x,y){const{el,gx,gy}=drag,g=el.offsetParent.getBoundingClientRect(),z=S.scale/100;el.style.translate=`${(x-gx-g.left)/z-el.offsetLeft}px ${(y-gy-g.top)/z-el.offsetTop}px`}
 function reorder(el,to){const all=[...$('#grid').children],old=new Map(all.map(c=>[c,c.getBoundingClientRect()]));
@@ -351,7 +421,7 @@ $('#side').addEventListener('scroll',()=>isOpen()&&nav(true),{passive:true});
 $('#side').addEventListener('pointerleave',e=>e.pointerType==='mouse'&&nav(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')nav(false)});
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;navigator.vibrate?.(30);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),450);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),450);
  if(b.matches('.ok')&&b.closest('.w')){S.city=b.parentElement.querySelector('[data-k=city]').value.trim();save();weather()}
  if(b.id==='nowall'){S.bg='';localStorage.removeItem('neb_wall');const i=$('#set [data-s=bg]');if(i)i.value='';save();wall()}},true);
 let outside=false;
@@ -488,7 +558,7 @@ new ResizeObserver(check).observe(grid.parentElement);
 document.addEventListener('pointerup',check);document.fonts?.ready.then(()=>pack());pack()})();
 // Edit mode is started from Settings and ended with the floating Done button
 (()=>{const done=Object.assign(document.createElement('button'),{type:'button',id:'bDone',textContent:'Done',hidden:true});document.body.append(done);
-function edit(on){on?document.body.dataset.edit='1':delete document.body.dataset.edit;done.hidden=!on;window.pack?.()}
+function edit(on){on?document.body.dataset.edit='1':delete document.body.dataset.edit;done.hidden=!on;render()}
 done.addEventListener('click',()=>edit(false));
 document.addEventListener('click',e=>{if(e.target.id!=='editLayout')return;document.querySelector('#set').close();edit(true)})})();
 // Sun/moon theme toggle and icon-only header

@@ -195,3 +195,21 @@ body::before{will-change:transform}
 /* One typeface everywhere */
 :root{--font:"Source Serif 4",Georgia,"Times New Roman",serif}
 *,*::before,*::after{font-family:var(--font)!important}
+
+/* Favorites grid: 3 or 4 even columns */
+.w[data-id=links]:not(.row)>.wb,.w[data-id^="fav:"]:not(.row)>.wb{container-type:inline-size;width:100%}
+.w:not(.row) .wb .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;justify-items:center;max-height:none}
+.w .wb .tiles a{width:100%;max-width:88px;min-width:0;line-height:1.25}
+.w.row .wb .tiles a{width:72px;flex:0 0 72px}
+.wb .tiles a i{width:48px;height:48px}
+@container (min-width:236px){.w:not(.row) .wb .tiles:has(>a:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .w:not(.row) .wb .tiles:has(>a:nth-child(6):last-child),.w:not(.row) .wb .tiles:has(>a:nth-child(9):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Panels and stacks */
+.fgroup{border-left:3px solid var(--pc,transparent);padding-left:6px;min-width:0}
+.sbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px}.sbar strong{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sbar span{display:flex;gap:4px}.sbar i{width:6px;height:6px;border-radius:50%;background:var(--line)}.sbar i.on{background:var(--a);width:14px;border-radius:4px}
+.sbar small{opacity:.7;margin-left:auto}.sbar button{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:20px;line-height:1}
+.w.min>.sbar{display:none}.w.row>.wb>.sbar{flex:0 0 auto}
+.w:not(.row):has([data-next])>.wb{touch-action:pan-y pinch-zoom}
+.ftools{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#favBox details{margin:6px 0}#favBox select{width:100%}#favBox input[type=color]{flex:none;width:44px;height:40px;padding:2px}
