@@ -1,20 +1,22 @@
-const CACHE_NAME = 'neb-v10';
+const CACHE_NAME = 'neb-v11';
 
 const FILES = [
   './',
   'style.css',
+  'fav.js',
   'app.js',
   'sync.js',
   'google.js',
   'config.js',
-  'site.webmanifest' // Change to 'favicon/site.webmanifest' if that's where it lives
+  'favicon/site.webmanifest'
 ];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
-      cache.addAll(FILES.map(file => new Request(file, { cache: 'reload' })))
+      // one missing file must not stop the whole worker from installing
+      Promise.allSettled(FILES.map(file => cache.add(new Request(file, { cache: 'reload' }))))
     )
   );
 });

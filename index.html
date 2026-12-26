@@ -88,7 +88,9 @@
     </form>
 
     <!-- Dashboard widgets -->
+    <section id="zTop" class="fzone" aria-label="Top panels"></section>
     <section id="grid" aria-label="Dashboard widgets"></section>
+    <section id="zBottom" class="fzone" aria-label="Bottom panels"></section>
 
     <!-- About -->
     <footer>
@@ -100,6 +102,10 @@
       <p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
     </footer>
   </main>
+
+  <!-- Side panels -->
+  <aside id="zLeft" class="fzone rail" aria-label="Left panels"></aside>
+  <aside id="zRight" class="fzone rail" aria-label="Right panels"></aside>
 
   <!-- Command palette -->
   <dialog id="pal" aria-label="Command palette">
@@ -118,6 +124,7 @@
 
   <!-- Application configuration and functionality -->
   <script src="config.js"></script>
+  <script src="fav.js"></script>
   <script src="app.js"></script>
   <script src="sync.js"></script>
 

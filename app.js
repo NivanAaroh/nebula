@@ -25,7 +25,7 @@ const A=Object.entries({AI:'ChatGPT=chatgpt.com,Claude=claude.ai,Gemini=gemini.g
 const W={clock:'Date and time',weather:'Weather',tasks:'Tasks',notes:'Notes',focus:'Focus timer',links:'Favorites',system:'System',google:'Google today'};
 const ICO={'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2', 'weather': 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z', 'tasks': 'M9 11l3 3 8-8M20 12v7H4V5h11', 'notes': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3', 'focus': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'comm': 'M4 5h16v11H8l-4 4z', 'links': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', 'system': 'M3 5h18v11H3zM8 20h8M12 16v4', 'google': 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'};
 const layout=()=>Object.keys(W).map(id=>({id,s:['clock','tasks','notes'].includes(id)?2:1,on:true}));
-const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},panels:[],pcolor:{},favStack:true,favAt:'',stacks:[],swipe:true,noteList:[],noteAt:'',notesReady:false,noteSwipe:true,noteCfg:{},haptic:true,sound:false,d:layout(),m:layout()};
+const DEF={t:0,apps:A,providers:P,def:'g',history:[],keep:true,fav:[],contacts:'',chat:'wa',name:'',fx:'auto',browser:'',dock:['call','sms','chat'],dockPos:'',cc:'91',tasks:[],notes:'',city:'',work:25,brk:5,theme:'',accent:'#8fb8ff',op:8,blur:16,radius:18,gap:16,scale:100,bg:'',still:false,h12:true,navtop:false,key:'k',newTab:true,launcher:false,favSplit:[],favGroup:{},panels:[],pcolor:{},favStack:true,favAt:'',stacks:[],swipe:true,favCfg:{},noteList:[],noteAt:'',notesReady:false,noteSwipe:true,noteCfg:{},haptic:true,sound:false,d:layout(),m:layout()};
 let S=structuredClone(DEF);try{Object.assign(S,JSON.parse(localStorage.neb||'{}'))}catch{}
 if(!S.v){S.apps=S.apps.split('\n').filter(l=>!/\/\/(gitlab\.com|developer\.mozilla|indeed\.com|khanacademy|coursera|news\.google|news\.ycombinator|netflix|fast\.com)/.test(l)).join('\n');
  if(!S.apps.includes('web.whatsapp.com'))S.apps+='\nSocial|WhatsApp|https://web.whatsapp.com';
@@ -171,53 +171,9 @@ const body={
  notes:()=>`<textarea rows="6" data-k="notes" aria-label="Notes">${esc(S.notes)}</textarea>`,
  focus:()=>`<p class="big" id="pomo"></p><button id="go">Start / pause</button> <button id="rs">Reset</button><div class="fx-row">${OS==='android'?'<button type="button" id="clockT">Use phone clock</button>':''}<button type="button" id="dnd">${OS==='android'?'Do Not Disturb on/off':'Focus Mode'}</button></div><p class="hint" id="thint">${tmsg}</p>`,
  google:()=>window.gview?.()||'Loading.',
- links:()=>favMain(),
+ links:()=>favBody(''),
  system:()=>`<div id="sys"></div>${/Android/i.test(navigator.userAgent)?'<button type="button" id="native">NFC, Wi-Fi, RAM and more</button>':''}`};
-// Favorite groups. Assumption: names are stripped of markup characters because they become widget titles and ids.
-const cleanG=s=>String(s??'').replace(/[<>&"'|]/g,'').trim().slice(0,30);
-const favGroup=u=>cleanG(S.favGroup[u]);
-function favApps(){const a=apps();return S.fav.map(u=>a.find(x=>x.u===u)).filter(Boolean)}
-// Panels: ordered names in S.panels, one panel per app in S.favGroup, so entries are never duplicated
-function favGroups(){S.panels=[...new Set([...S.panels,...Object.values(S.favGroup)].map(cleanG).filter(Boolean))];return S.panels}
-const tiles=l=>`<div class="tiles">${l.map(x=>`<a href="${esc(safe(x.u))}" data-u="${esc(x.u)}">${logo(x)}${esc(x.n)}</a>`).join('')}</div>`;
-const tint=g=>S.pcolor[g]?` style="--pc:${esc(S.pcolor[g])}"`:'';
-const MANAGE='<button type="button" class="merge" data-panels>Manage panels</button>';
 const bar=(key,names,at)=>`<div class="sbar" role="group" aria-label="Panel switcher"><strong>${esc(names[at])}</strong><span>${names.map((n,i)=>`<i class="${i===at?'on':''}"></i>`).join('')}</span><small>${at+1} of ${names.length}</small><button type="button" data-next="${esc(key)}" aria-label="Show next panel">›</button></div>`;
-function favDeck(){const all=favApps(),loose=all.filter(x=>!favGroup(x.u));
- const d=favGroups().filter(g=>!S.favSplit.includes(g)).map(g=>({g,l:all.filter(x=>favGroup(x.u)===g)}));
- if(loose.length)d.unshift({g:'',l:loose});return d}
-function favMain(){const d=favDeck(),split=g=>`<button type="button" data-split="${g}" title="Show as its own card" aria-label="Split ${g} into its own card">⇱</button>`;
- if(!d.length)return '<p>Star an app to pin it here.</p>'+MANAGE;
- const panel=(x,head)=>`<div class="fgroup"${tint(x.g)}>${x.g?`<h3>${head?x.g:''}${split(x.g)}</h3>`:''}${x.l.length?tiles(x.l):'<p>No apps in this panel yet.</p>'}</div>`;
- const tools=`<div class="ftools">${d.length>1?`<button type="button" class="merge" data-fstack>${S.favStack?'Show all':'Stack panels'}</button>`:''}${MANAGE}</div>`;
- if(!S.favStack||d.length<2)return d.map(x=>panel(x,true)).join('')+tools;
- const at=Math.max(0,d.findIndex(x=>x.g===S.favAt));
- return bar('fav',d.map(x=>x.g||'Favorites'),at)+panel(d[at],false)+tools}
-const favCard=g=>`<div${tint(g)} class="fgroup"><button type="button" class="merge" data-merge="${g}">Merge into Favorites</button>${tiles(favApps().filter(x=>favGroup(x.u)===g))}</div>`;
-function syncFav(){for(const id in W)if(id.startsWith('fav:')){delete W[id];delete ICO[id]}
- for(const g of favGroups())if(S.favSplit.includes(g)){W['fav:'+g]=g;ICO['fav:'+g]=ICO.links}}
-function favEditor(){const names=favGroups(),all=favApps(),every=apps().sort((a,b)=>az(a.n,b.n));
- return `<div id="favBox"><p>Favorite panels</p><div class="drow"><input id="pNew" list="pIdeas" maxlength="30" placeholder="New panel name" aria-label="New panel name"><datalist id="pIdeas"><option value="Entertainment"><option value="AI Tools"><option value="Productivity"></datalist><button type="button" data-padd>Create</button></div>
- ${names.map((g,i)=>`<details data-pn="${g}"><summary>${g} (${all.filter(x=>favGroup(x.u)===g).length})</summary><div class="drow"><input data-prename="${g}" value="${g}" maxlength="30" aria-label="Rename ${g}"><input type="color" data-pcolor="${g}" value="${esc(S.pcolor[g]||S.accent)}" aria-label="Colour for ${g}"><button type="button" data-pmove="${i}:-1" aria-label="Move ${g} up">↑</button><button type="button" data-pmove="${i}:1" aria-label="Move ${g} down">↓</button><button type="button" data-pdel="${g}" aria-label="Delete ${g}">×</button></div>
- ${all.filter(x=>favGroup(x.u)===g).map(x=>`<div class="drow"><span>${esc(x.n)}</span><button type="button" data-pout="${esc(x.u)}" aria-label="Remove ${esc(x.n)} from ${g}">Remove</button></div>`).join('')}
- <select data-pin="${g}" aria-label="Add an app to ${g}"><option value="">Add an app…</option>${every.filter(a=>favGroup(a.u)!==g).map(a=>`<option value="${esc(a.u)}">${esc(a.n)}</option>`).join('')}</select></details>`).join('')}</div>`}
-function renamePanel(from,to){to=cleanG(to);if(!to||to===from)return;
- S.panels=[...new Set(S.panels.map(x=>x===from?to:x))];for(const u in S.favGroup)if(S.favGroup[u]===from)S.favGroup[u]=to;
- S.favSplit=[...new Set(S.favSplit.map(x=>x===from?to:x))];if(S.pcolor[from]){S.pcolor[to]=S.pcolor[from];delete S.pcolor[from]}
- for(const st of S.stacks)if(st)st.forEach((id,i)=>{if(id==='fav:'+from)st[i]='fav:'+to});for(const k of['d','m'])for(const w of S[k])if(w.id==='fav:'+from)w.id='fav:'+to}
-document.addEventListener('click',e=>{const t=e.target,d=t.dataset;
- if('panels'in d){stab='Apps';settings();return $('#favBox').scrollIntoView()}
- if('fstack'in d){S.favStack=!S.favStack;save();return render()}
- if('padd'in d){const n=cleanG($('#pNew').value);if(!n||favGroups().includes(n))return;S.panels.push(n)}
- else if(d.pmove){const[i,m]=d.pmove.split(':').map(Number),p=S.panels;if(p[i+m]===undefined)return;[p[i],p[i+m]]=[p[i+m],p[i]]}
- else if(d.pdel){if(!confirm(`Delete the panel "${d.pdel}"? Its apps stay in Favorites.`))return;S.panels=S.panels.filter(x=>x!==d.pdel);S.favSplit=S.favSplit.filter(x=>x!==d.pdel);delete S.pcolor[d.pdel];for(const u in S.favGroup)if(S.favGroup[u]===d.pdel)delete S.favGroup[u]}
- else if(d.pout)delete S.favGroup[d.pout];
- else return;
- redraw()});
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
- if(d.prename)renamePanel(d.prename,t.value);else if(d.pcolor)S.pcolor[d.pcolor]=t.value;
- else if(d.pin&&t.value){if(!S.fav.includes(t.value))S.fav.push(t.value);S.favGroup[t.value]=d.pin}
- else return;redraw()});
 
 // Widget stacks: the first id of each stack is the visible card. Edit mode shows every card.
 const stackOf=id=>S.stacks.findIndex(st=>st?.includes(id));
@@ -227,16 +183,15 @@ function stackEditor(){return `<div id="stackBox"><p>Widget stacks (widgets with
 document.addEventListener('change',e=>{const id=e.target.dataset.stack;if(!id)return;const n=+e.target.value;
  S.stacks=[0,1,2,3].map(i=>(S.stacks[i]||[]).filter(x=>x!==id));if(n>=0)S.stacks[n].push(id);redraw()});
 function nextPanel(key){
- if(key==='fav'){const d=favDeck();if(d.length<2)return;const at=Math.max(0,d.findIndex(x=>x.g===S.favAt));S.favAt=d[(at+1)%d.length].g}
- else{const n=stackOf(key);if(n<0)return;const st=S.stacks[n],shown=L().filter(w=>w.on).map(w=>w.id);do st.push(st.shift());while(!shown.includes(st[0]))}
+ const n=stackOf(key);if(n<0)return;const st=S.stacks[n],shown=L().filter(w=>w.on).map(w=>w.id);do st.push(st.shift());while(!shown.includes(st[0]));
  fb('switch');save();render();
- const id=key==='fav'?'links':S.stacks[stackOf(key)][0],el=$(`.w[data-id="${CSS.escape(id)}"]`);
+ const id=S.stacks[n][0],el=$(`.w[data-id="${CSS.escape(id)}"]`);
  if(el&&!S.still&&!matchMedia('(prefers-reduced-motion:reduce)').matches)el.querySelector('.wb').animate([{opacity:0,transform:'translateY(10px) scale(.97)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
  el?.querySelector('[data-next]')?.focus({preventScroll:true})}
 document.addEventListener('click',e=>{const k=e.target.closest('[data-next]')?.dataset.next;if(k)nextPanel(k)});
 // Swipe (touch or pen only) on a stacked card. Controls, edit mode and horizontal scrollers are left alone.
 let sw=null,swiped=0;
-document.addEventListener('pointerdown',e=>{sw=null;const el=e.target.closest('.w');if(!S.swipe||e.pointerType==='mouse'||!el||document.body.dataset.edit||!el.querySelector('[data-next]')||e.target.closest('input,textarea,select,button'))return;
+document.addEventListener('pointerdown',e=>{sw=null;const el=e.target.closest('.w');if(!S.swipe||e.pointerType==='mouse'||!el||document.body.dataset.edit||!el.querySelector('[data-next]')||e.target.closest('input,textarea,select,button,.fp[data-pages]'))return;
  for(let n=e.target;n&&n!==el;n=n.parentElement)if(n.scrollWidth>n.clientWidth+4&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
  sw={x:e.clientX,y:e.clientY,key:el.querySelector('[data-next]').dataset.next}});
 document.addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y,k=sw.key;sw=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)){swiped=Date.now();nextPanel(k)}});
@@ -261,8 +216,13 @@ function render(){syncFav();for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id])
  dock();
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
- side();const shown=L().filter(w=>w.on),grid=stacked(shown).map(w=>`<article class="w s${w.s}${w.min?' min':''}${w.h?' row':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button> <button data-or aria-label="Switch orientation" aria-pressed="${!!w.h}">⇆</button></span></h2>${(d=>d?bar(w.id,d.map(x=>W[x]),0):'')(deckFor(w.id,shown))}<div class="wb">${body[w.id]?body[w.id]():favCard(w.id.slice(4))}</div></article>`).join('');
- if(grid!==gridHtml){const f=window.noteFocus?.();$('#grid').innerHTML=gridHtml=grid;window.paintSys?.();window.noteMount?.(f)}
+ side();const shown=L().filter(w=>w.on),zones={grid:[],top:[],bottom:[],left:[],right:[]};
+ for(const w of stacked(shown))zones[fpZone(w.id)].push(w);
+ const card=w=>`<article class="w s${w.s}${w.min?' min':''}${w.h?' row':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button> <button data-or aria-label="Switch orientation" aria-pressed="${!!w.h}">⇆</button></span></h2>${(d=>d?bar(w.id,d.map(x=>W[x]),0):'')(deckFor(w.id,shown))}<div class="wb">${body[w.id]?body[w.id]():favBody(w.id.slice(4))}</div></article>`;
+ fpZoneStyle(zones);
+ const html=Object.entries(zones).map(([z,l])=>[z,l.map(card).join('')]),all=JSON.stringify(html);
+ if(all!==gridHtml){const f=window.noteFocus?.();gridHtml=all;for(const[z,h]of html)$(z==='grid'?'#grid':'#z'+z[0].toUpperCase()+z.slice(1)).innerHTML=h;window.paintSys?.();window.noteMount?.(f)}
+ fpMount();window.pack?.();
  window.fxSync?.();tick()}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e&&e.textContent!==String(v))e.textContent=v};
  set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours())+(S.name.trim()?', '+S.name.trim():''));quote(n);
@@ -346,8 +306,6 @@ document.addEventListener('click',e=>{const t=e.target,d=t.dataset,w=L().find(x=
  else if(d.mv){const l=L(),i=l.indexOf(w),j=i+ +d.mv;if(l[j])[l[i],l[j]]=[l[j],l[i]]}
  else if('min'in d)w.min=!w.min;
  else if('or'in d)w.h=!w.h;
- else if(d.split)S.favSplit=[...new Set([...S.favSplit,d.split])];
- else if(d.merge)S.favSplit=S.favSplit.filter(x=>x!==d.merge);
  else if(w?.min&&t.closest('h2'))w.min=false;
  else if('sz'in d)w.s=w.s===1?2:w.s===2?4:1;
  else if(d.x)S.tasks.splice(d.x,1);
@@ -376,7 +334,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
  if(e.target.id==='q'&&e.key==='!'&&!e.target.value){e.preventDefault();return palette()}
  if(e.target.id==='pq'){if(e.key==='Enter'){e.preventDefault();run(sel)}if(e.key.startsWith('Arrow')){e.preventDefault();sel+=e.key==='ArrowDown'?1:-1;list()}}});
 let drag;
-document.addEventListener('pointerdown',e=>{const el=e.target.closest('.w');if(!el||!document.body.dataset.edit||e.button||!e.isPrimary||e.target.closest('button,input,textarea,select,a,label'))return;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.w');if(!el||el.parentElement.id!=='grid'||!document.body.dataset.edit||e.button||!e.isPrimary||e.target.closest('button,input,textarea,select,a,label'))return;
  const r=el.getBoundingClientRect();drag={el,x:e.clientX,y:e.clientY,gx:e.clientX-r.left,gy:e.clientY-r.top,title:!!e.target.closest('h2'),armed:false,on:false};
  drag.timer=setTimeout(()=>{if(drag){drag.armed=true;lift();fb()}},350)});
 function lift(){drag.el.style.transform='';drag.el.classList.add('drag');document.body.classList.add('dragging');getSelection().removeAllRanges()}
@@ -390,7 +348,7 @@ function dragMove(){moveRaf=0;if(!drag)return;const e=moveEv;
  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
   if(!drag.armed){clearTimeout(drag.timer);if(!drag.title){drag=null;return}lift()}drag.on=true}
  if(e.clientY<90)scrollBy(0,-12);else if(e.clientY>innerHeight-110)scrollBy(0,12);
- const to=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest('.w')).find(x=>x&&x!==drag.el);
+ const to=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest('.w')).find(x=>x&&x!==drag.el&&x.parentElement===drag.el.parentElement);
  if(!to)drag.last=null;else if(to!==drag.last){drag.last=to;reorder(drag.el,to)}
  follow(e.clientX,e.clientY)}
 document.addEventListener('pointermove',e=>{if(!drag)return;moveEv=e;moveRaf||=requestAnimationFrame(dragMove)},{passive:true});
@@ -565,7 +523,7 @@ document.addEventListener('click',e=>{if(e.target.id==='native')location.assign(
 (()=>{const grid=document.querySelector('#grid');
 if(!S.wideSys){const w=S.d.find(x=>x.id==='system');if(w){w.s=4;S.wideSys=true;save();render()}}
 const splits={};
-window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,cols=innerWidth>1000?4:innerWidth>650?2:1;let top=0;
+window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,bs=getComputedStyle(document.body),room=innerWidth-parseFloat(bs.paddingLeft)-parseFloat(bs.paddingRight),cols=room>1000?4:room>650?2:1;let top=0;
  const place=(el,x,y,w)=>Object.assign(el.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:''});
  // contiguous split into k columns with the smallest tallest column, keeping the chosen order
  const split=(h,k)=>{let best,score=Infinity;(function go(i,left,cuts){if(left===1){const c=[...cuts,h.length];let p=0,max=0,sq=0;for(const e of c){const t=h.slice(p,e).reduce((a,v)=>a+v+gap,0);max=Math.max(max,t);sq+=t*t;p=e}const v=max*1e7+sq;if(v<score){score=v;best=c}return}
