@@ -75,9 +75,12 @@ const known=u=>KNOWN.find(a=>a.h===host(u));
 const classify=(n,u)=>known(u)?.c||[['Education',/learn|course|academy|\.edu|\.ac\./],['Shopping',/shop|store|mart|kart/],['Payments',/bank|pay|wallet/],['News',/news|times/],['Entertainment',/tv|music|video|game|stream/],['Development',/git|dev|code|api/],['Career',/job|career/]].find(([,r])=>r.test((n+' '+host(u)).toLowerCase()))?.[0]||'Other';
 const intent=(q,back)=>`intent://open?${q}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent(back)};end`;
 function launch(u){const k=known(u),a=apps().find(x=>x.u===u),url=safe(u);
+ if(window.NebulaNative)return NebulaNative.launch(url,a?.n||k?.n||'',a?.p||k?.p||'');
  if(OS==='android'&&S.launcher)return location.assign(intent(new URLSearchParams({u:url,n:a?.n||k?.n||'',p:a?.p||k?.p||''}),url));
  if(k?.i&&OS==='ios')return location.assign(k.i);
  open_(u)}
+// app launching through the Android app was off by default, so installed apps opened as websites
+if(OS==='android'&&!S.launcherSet){S.launcher=true;S.launcherSet=true}
 if(S.v<3){S.apps=S.apps.replace(/^Learning\|/gm,'Education|');
  const have=new Set(apps().map(a=>host(a.u)));
  S.apps+=KNOWN.filter(a=>!have.has(a.h)).map(a=>`\n${a.c}|${a.n}|${a.u}`).join('');S.v=3}
@@ -106,7 +109,7 @@ document.addEventListener('click',e=>{const x=e.target.dataset.appx;
  if(apps().some(a=>a.u===u))return alert('That app is already added.');
  addApp(classify(n,u),n,u,/^[\w.]+$/.test(p)?p:'');redraw()});
 document.addEventListener('click',e=>{if(e.target.id==='testApp')location.assign(intent('test=1',location.origin+'/?launcher=missing'))});
-if(new URLSearchParams(location.search).has('launcher')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('This browser could not reach Nebula Launcher. Install nebula-launcher-1.5.apk, then open this site in Chrome and test again.'),300)}
+if(new URLSearchParams(location.search).has('launcher')){history.replaceState(null,'',location.pathname);setTimeout(()=>alert('This browser could not reach Nebula Launcher. Install nebula-2.0.apk, then open this site in Chrome and test again.'),300)}
 const BROWSERS={chrome:['Chrome','com.android.chrome','googlechromes://'],edge:['Edge','com.microsoft.emmx','microsoft-edge-https://'],brave:['Brave','com.brave.browser','brave://open-url?url='],firefox:['Firefox','org.mozilla.firefox','firefox://open-url?url='],samsung:['Samsung Internet','com.sec.android.app.sbrowser'],opera:['Opera','com.opera.browser'],jio:['JioSphere','com.jio.web']};
 function browse(u){const url=safe(u),b=BROWSERS[S.browser];
  if(b&&OS==='android'&&!url.includes('#'))return location.assign(`intent://${url.replace(/^https?:\/\//i,'')}#Intent;scheme=${url.split(':')[0]};package=${b[1]};S.browser_fallback_url=${encodeURIComponent(url)};end`);
@@ -393,14 +396,10 @@ document.addEventListener('click',e=>{const t=e.target,{dm,dr,da}=t.dataset,l=[.
  S.dock=l;redraw()});
 render();weather();setInterval(tick,1000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-let navTimer;
-function nav(open){const s=$('#side');s.classList.toggle('open',open);$('#navT')?.setAttribute('aria-expanded',open);clearTimeout(navTimer);
- if(open)navTimer=setTimeout(()=>nav(false),6000);else if(s.contains(document.activeElement))document.activeElement.blur()}
+function nav(open){const s=$('#side');s.classList.toggle('open',open);$('#navT')?.setAttribute('aria-expanded',open);
+ if(!open&&s.contains(document.activeElement))document.activeElement.blur()}
 const isOpen=()=>$('#side').classList.contains('open');
-document.addEventListener('click',e=>{if(e.target.id==='navT')nav(!isOpen());else if(!e.target.closest('#side')||e.target.closest('a[data-u],a[data-dev]')&&!e.target.dataset.f)nav(false);else if(isOpen())nav(true)},true);
-for(const ev of['pointermove','touchstart','keydown','wheel'])$('#side').addEventListener(ev,()=>isOpen()&&nav(true),{passive:true});
-$('#side').addEventListener('scroll',()=>isOpen()&&nav(true),{passive:true});
-$('#side').addEventListener('pointerleave',e=>e.pointerType==='mouse'&&nav(false));
+document.addEventListener('click',e=>{if(e.target.id==='navT')nav(!isOpen());else if(!e.target.closest('#side')||e.target.closest('a[data-u],a[data-dev]')&&!e.target.dataset.f)nav(false);},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')nav(false)});
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),450);
@@ -418,7 +417,7 @@ document.addEventListener('change',e=>{const t=e.target;
    S.bg='';const b=$('#set [data-s=bg]');if(b)b.value='';save();wall()};
   i.onerror=()=>alert('This image format is not supported. Use JPG, PNG or WebP.');i.src=src}});
 let autoFull=false;
-document.addEventListener('click',e=>{if(autoFull||S.fs===false||e.target.closest('a,[data-open],[data-dev],#bFull,#search,input,select,textarea'))return;autoFull=true;document.documentElement.requestFullscreen?.().catch(()=>{})});
+document.addEventListener('click',e=>{if(autoFull||S.fs===false||e.target.closest('#side,a,[data-open],[data-dev],#bFull,#search,input,select,textarea'))return;autoFull=true;document.documentElement.requestFullscreen?.().catch(()=>{})});
 document.addEventListener('fullscreenchange',()=>$('#bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
 document.addEventListener('input',e=>{if(e.target.id==='q'&&e.target.value==='!'){e.target.value='';palette()}});
 const CHATS={wa:['WhatsApp','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','https://web.telegram.org'],gm:['Google Messages','https://messages.google.com/web']};
