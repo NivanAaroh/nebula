@@ -1,4 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.nebula" android:versionCode="8" android:versionName="3.0">
+<!-- Only change: package="app.nebula" removed for the Android Studio (Gradle) build, where namespace in build.gradle replaces it.
+     build.sh still needs that attribute, so restore it if you build with build.sh. versionCode and versionName in build.gradle override the values below. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="8" android:versionName="3.0">
  <uses-permission android:name="android.permission.INTERNET"/>
  <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
  <uses-permission android:name="android.permission.NFC"/><uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
