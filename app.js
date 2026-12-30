@@ -217,6 +217,11 @@ function fb(kind='tap'){const now=Date.now();if(now-fbAt<70)return;fbAt=now;
   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.035,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.1)}catch{}}
 document.addEventListener('click',e=>{const x=e.target.closest('button,a,summary,input[type=checkbox]');if(!x||x.dataset.next)return;
  fb(x.matches('summary')?(x.parentElement.open?'close':'open'):x.id==='navT'?($('#side').classList.contains('open')?'close':'open'):'tap')},true);
+// Simple home: clock, search, favourites and dock. Everything else is one swipe away.
+var view=new URLSearchParams(location.search).get('do')==='task'?'more':'home';
+function isHome(){return S.simple!==false&&view==='home'&&S.mode!=='minimal'&&!document.body.dataset.edit}
+function goView(v){if(view===v||S.simple===false||S.mode==='minimal')return;view=v;render();scrollTo(0,0);
+ if(!S.still&&!matchMedia('(prefers-reduced-motion:reduce)').matches)$('#grid').animate([{opacity:0,translate:(v==='more'?30:-30)+'px 0'},{opacity:1,translate:'0 0'}],{duration:200,easing:'ease-out'})}
 function render(){syncFav();for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id]);
  for(const k of['d','m'])for(const id in W)if(!S[k].some(w=>w.id===id))S[k].push({id,s:1,on:true});
  for(const k of['d','m'])for(const w of S[k])w.h??=false;
@@ -226,10 +231,11 @@ function render(){syncFav();for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id])
  dock();
  st.setProperty('--a',S.accent);st.setProperty('--op',(r.className.includes('light')?.57:0)+S.op/100);st.setProperty('--blur',S.blur+'px');st.setProperty('--r',S.radius+'px');st.setProperty('--gap',S.gap+'px');document.body.style.zoom=S.scale/100;
  wall();
- side();const shown=L().filter(w=>w.on),zones={grid:[],top:[],bottom:[],left:[],right:[]};
+ side();const home=isHome(),shown=L().filter(w=>w.on&&(!home||w.id==='clock'||w.id==='links'||w.id.startsWith('fav:'))),zones={grid:[],top:[],bottom:[],left:[],right:[]};
  for(const w of stacked(shown))zones[fpZone(w.id)].push(w);
  const card=w=>`<article class="w s${w.s}${w.min?' min':''}${w.h?' row':''}" data-id="${w.id}"><h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[w.id]}"/></svg>${W[w.id]}</b><span><button data-min aria-label="Minimise or restore">${w.min?'+':'−'}</button> <button data-mv="-1" aria-label="Move earlier">↑</button> <button data-mv="1" aria-label="Move later">↓</button> <button data-sz aria-label="Resize">⤢</button> <button data-or aria-label="Switch orientation" aria-pressed="${!!w.h}">⇆</button></span></h2>${(d=>d?bar(w.id,d.map(x=>W[x]),0):'')(deckFor(w.id,shown))}<div class="wb">${body[w.id]?body[w.id]():favBody(w.id.slice(4))}</div></article>`;
  fpZoneStyle(zones);
+ r.dataset.view=home?'home':'';const pg=$('#pager');if(pg){pg.hidden=S.simple===false||S.mode==='minimal'||!!document.body.dataset.edit;for(const b of pg.children)b.setAttribute('aria-current',b.dataset.view===view)}
  const html=Object.entries(zones).map(([z,l])=>[z,l.map(card).join('')]),all=JSON.stringify(html);
  if(all!==gridHtml){const f=window.noteFocus?.();gridHtml=all;for(const[z,h]of html)$(z==='grid'?'#grid':'#z'+z[0].toUpperCase()+z.slice(1)).innerHTML=h;window.paintSys?.();window.noteMount?.(f)}
  fpMount();window.pack?.();
@@ -280,7 +286,7 @@ async function weather(force){try{
  const n=d.current,k=kind(n.weather_code),r=Math.round;sky={k,day:!!n.is_day};
  wx=`<div class="now">${icon(k)}<b>${r(n.temperature_2m)}°</b><div><strong>${k[0].toUpperCase()+k.slice(1)}</strong><span>${esc(g.name)}</span></div></div><p class="facts"><span>Feels ${r(n.apparent_temperature)}°C</span><span>Humidity ${n.relative_humidity_2m}%</span><span>Wind ${r(n.wind_speed_10m)} km/h</span></p><div class="days">${d.daily.time.map((t,i)=>`<div><span>${i?new Date(t+'T00:00').toLocaleDateString([],{weekday:'short'}):'Today'}</span>${icon(kind(d.daily.weather_code[i]))}<b>${r(d.daily.temperature_2m_max[i])}°</b><span>${r(d.daily.temperature_2m_min[i])}°</span></div>`).join('')}</div>`}catch{wx='<p>Weather unavailable. Check your connection or city name.</p>'}render()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-loc]'))weather(true)});
-const cmds=()=>[...people().flatMap(([n])=>[['WhatsApp '+n,()=>contact('wa',n)],...(OS==='desktop'?[]:[['Call '+n,()=>contact('call',n)],['Text '+n,()=>contact('sms',n)]])]),...PHONE.map(x=>['Open '+x.n,()=>device(x.id)]),...apps().map(a=>['Open '+a.n,()=>launch(a.u)]),...rows(S.providers).map(p=>['Search '+p[1],()=>{$('#q').value=p[0]+' ';$('#q').focus()}]),...L().map(w=>['Toggle widget: '+W[w.id],()=>{w.on=!w.on;save();render()}]),['Change theme',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()}],['Open settings',settings],['Start or pause Pomodoro',go],['Add a task',()=>$('#add input')?.focus()]];
+const cmds=()=>[...people().flatMap(([n])=>[['WhatsApp '+n,()=>contact('wa',n)],...(OS==='desktop'?[]:[['Call '+n,()=>contact('call',n)],['Text '+n,()=>contact('sms',n)]])]),...PHONE.map(x=>['Open '+x.n,()=>device(x.id)]),...apps().map(a=>['Open '+a.n,()=>launch(a.u)]),...rows(S.providers).map(p=>['Search '+p[1],()=>{$('#q').value=p[0]+' ';$('#q').focus()}]),...L().map(w=>['Toggle widget: '+W[w.id],()=>{w.on=!w.on;save();render()}]),['Change theme',()=>{S.theme=document.documentElement.classList.contains('light')?'dark':'light';save();render()}],['Open settings',settings],['Start or pause Pomodoro',go],['Add a task',()=>{goView('more');$('#add input')?.focus()}]];
 let hits=[],sel=0;
 const fuzzy=(q,s)=>{let i=0;for(const c of s.toLowerCase())if(c===q[i])i++;return i===q.length};
 function list(){const q=$('#pq').value.toLowerCase().replace(/ /g,'');hits=cmds().filter(c=>fuzzy(q,c[0].replace(/ /g,''))).slice(0,9);sel=Math.max(0,Math.min(sel,hits.length-1));$('#pl').innerHTML=hits.map((c,i)=>`<li><button data-i="${i}" class="${i===sel?'on':''}">${esc(c[0])}</button></li>`).join('')||'<li>No matching command.</li>'}
@@ -530,7 +536,7 @@ document.addEventListener('click',e=>{if(e.target.id==='native')location.assign(
 (()=>{const grid=document.querySelector('#grid');
 if(!S.wideSys){const w=S.d.find(x=>x.id==='system');if(w){w.s=4;S.wideSys=true;save();render()}}
 const splits={};
-window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,bs=getComputedStyle(document.body),room=innerWidth-parseFloat(bs.paddingLeft)-parseFloat(bs.paddingRight),cols=room>1000?4:room>650?2:1;let top=0;
+window.pack=()=>{const all=[...grid.children],W=grid.clientWidth,gap=S.gap,bs=getComputedStyle(document.body),room=innerWidth-parseFloat(bs.paddingLeft)-parseFloat(bs.paddingRight),cols=isHome()?1:room>1000?4:room>650?2:1;let top=0;
  const place=(el,x,y,w)=>Object.assign(el.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:''});
  // contiguous split into k columns with the smallest tallest column, keeping the chosen order
  const split=(h,k)=>{let best,score=Infinity;(function go(i,left,cuts){if(left===1){const c=[...cuts,h.length];let p=0,max=0,sq=0;for(const e of c){const t=h.slice(p,e).reduce((a,v)=>a+v+gap,0);max=Math.max(max,t);sq+=t*t;p=e}const v=max*1e7+sq;if(v<score){score=v;best=c}return}
@@ -791,3 +797,17 @@ if(!window.NebulaNative?.apps){
   if(f.fav.checked){S.fav=[...S.fav,url];const g=cleanG(cat);S.favGroup={...S.favGroup,[url]:g}}
   dlg.close();save();render()})}
 render();
+(()=>{const pg=Object.assign(document.createElement('nav'),{id:'pager'});pg.setAttribute('aria-label','Screens');
+pg.innerHTML='<button type="button" data-view="home">Home</button><button type="button" data-view="more">Everything else</button>';
+$('#search').after(pg);pg.addEventListener('click',e=>{const v=e.target.dataset.view;if(v)goView(v)});
+// swipe left for everything else, right for home; controls and horizontally swiped areas are left alone
+let p=null;
+document.addEventListener('touchstart',e=>{p=null;const t=e.target;if(e.touches.length>1||document.body.dataset.edit||t.closest('input,textarea,select,dialog,#side,#dock,.fp,.nbar,.sbar,.w:has([data-next])'))return;
+ for(let n=t;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+4&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
+ p={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
+document.addEventListener('touchend',e=>{if(!p)return;const dx=e.changedTouches[0].clientX-p.x,dy=e.changedTouches[0].clientY-p.y;p=null;
+ if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){e.preventDefault();goView(dx<0?'more':'home')}});
+// a Settings switch to turn the simple home off
+const open=settings;settings=function(){open();const box=$('#modeBox');box?.insertAdjacentHTML('afterbegin',`<label><input type="checkbox" id="simpleHome" ${S.simple!==false?'checked':''}> Simple home screen</label>`)};
+document.addEventListener('change',e=>{if(e.target.id!=='simpleHome')return;S.simple=e.target.checked;view='home';redraw()});
+render()})();

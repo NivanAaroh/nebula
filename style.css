@@ -295,3 +295,12 @@ body{padding-left:var(--rail-left,0px);padding-right:var(--rail-right,0px)}
 header button{background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:0 4px 12px #0004}
 header button:hover{border-color:var(--a)}
 header button.hit{background:var(--a);color:#0c1030}
+/* Simple home */
+#pager{display:flex;justify-content:center;gap:6px;margin:-2vh auto 20px}#pager[hidden]{display:none}
+#pager button{min-height:32px;padding:2px 14px;border-radius:99px;font-size:13px;background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+#pager button[aria-current=true]{background:var(--a);color:#0b0f2a;border-color:var(--a)}:root.light #pager button[aria-current=true]{color:#fff}
+:root[data-view=home] :is(#quote,footer,.brand){display:none}
+:root[data-view=home] #grid{max-width:640px;margin:0 auto}
+:root[data-view=home] .w[data-id=clock]{background:none;border:0;box-shadow:none;text-align:center;text-shadow:0 1px 8px var(--bg)}
+:root[data-view=home] .w[data-id=clock]>h2{display:none}:root[data-view=home] .w[data-id=clock] .aclock{margin:0 auto}
+:root[data-view=home] .w[data-id=clock] .big{font-size:64px}
