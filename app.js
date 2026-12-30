@@ -53,7 +53,12 @@ addEventListener('pagehide',flush);document.addEventListener('visibilitychange',
 // device tier: weaker devices get lighter effects
 const LITE=(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4||!!navigator.connection?.saveData||matchMedia('(pointer:coarse)').matches;
 const rows=t=>t.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.length>2&&r[2]);
-const apps=()=>rows(S.apps).map(([c,n,u,p])=>({c,n,u,p}));
+const stored=()=>rows(S.apps).map(([c,n,u,p])=>({c,n,u,p}));
+// Inside the Android app the list is what is installed on the phone, never the built-in catalogue
+const APP='https://app.local/';let DEVICE=null;
+function deviceApps(){if(!DEVICE)try{DEVICE=JSON.parse(NebulaNative.apps()).map(a=>({c:a.c,n:a.n,u:APP+a.p,p:a.p}))}catch{DEVICE=[]}return DEVICE}
+const apps=()=>window.NebulaNative?.apps?deviceApps():stored();
+addEventListener('nebula-storage',()=>{if(!window.NebulaNative?.apps)return;const old=JSON.stringify(DEVICE);DEVICE=null;if(JSON.stringify(deviceApps())!==old)render()});
 const OS=/Android/i.test(navigator.userAgent)?'android':/iPhone|iPad|iPod/i.test(navigator.userAgent)||/Mac/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'ios':'desktop';
 const CATALOG={
 Social:'WhatsApp,web.whatsapp.com,com.whatsapp,whatsapp://app;Instagram,instagram.com,com.instagram.android,instagram://app;Facebook,facebook.com,com.facebook.katana,fb://;X,x.com,com.twitter.android,twitter://;Telegram,web.telegram.org,org.telegram.messenger,tg://resolve;Snapchat,snapchat.com,com.snapchat.android,snapchat://;LinkedIn,linkedin.com,com.linkedin.android,linkedin://;Reddit,reddit.com,com.reddit.frontpage,reddit://;Discord,discord.com,com.discord,discord://;Pinterest,pinterest.com,com.pinterest;Signal,signal.org,org.thoughtcrime.securesms;Threads,threads.net;Quora,quora.com;Medium,medium.com;Twitch,twitch.tv;Messenger,messenger.com,com.facebook.orca;WeChat,wechat.com,com.tencent.mm;LINE,line.me,jp.naver.line.android;Viber,viber.com,com.viber.voip;Tumblr,tumblr.com;Bluesky,bsky.app,xyz.blueskyweb.app;ShareChat,sharechat.com',
@@ -74,7 +79,8 @@ const host=u=>safe(u).split('/')[2].toLowerCase().replace(/^www\./,'');
 const known=u=>KNOWN.find(a=>a.h===host(u));
 const classify=(n,u)=>known(u)?.c||[['Education',/learn|course|academy|\.edu|\.ac\./],['Shopping',/shop|store|mart|kart/],['Payments',/bank|pay|wallet/],['News',/news|times/],['Entertainment',/tv|music|video|game|stream/],['Development',/git|dev|code|api/],['Career',/job|career/]].find(([,r])=>r.test((n+' '+host(u)).toLowerCase()))?.[0]||'Other';
 const intent=(q,back)=>`intent://open?${q}#Intent;scheme=nebula;package=app.nebula;S.browser_fallback_url=${encodeURIComponent(back)};end`;
-function launch(u){const k=known(u),a=apps().find(x=>x.u===u),url=safe(u);
+function launch(u){(S.used??={})[u]={n:(S.used[u]?.n||0)+1,t:Date.now()};save();
+ const k=known(u),a=apps().find(x=>x.u===u),url=safe(u);
  if(window.NebulaNative)return NebulaNative.launch(url,a?.n||k?.n||'',a?.p||k?.p||'');
  if(OS==='android'&&S.launcher)return location.assign(intent(new URLSearchParams({u:url,n:a?.n||k?.n||'',p:a?.p||k?.p||''}),url));
  if(k?.i&&OS==='ios')return location.assign(k.i);
@@ -82,15 +88,16 @@ function launch(u){const k=known(u),a=apps().find(x=>x.u===u),url=safe(u);
 // app launching through the Android app was off by default, so installed apps opened as websites
 if(OS==='android'&&!S.launcherSet){S.launcher=true;S.launcherSet=true}
 if(S.v<3){S.apps=S.apps.replace(/^Learning\|/gm,'Education|');
- const have=new Set(apps().map(a=>host(a.u)));
+ const have=new Set(stored().map(a=>host(a.u)));
  S.apps+=KNOWN.filter(a=>!have.has(a.h)).map(a=>`\n${a.c}|${a.n}|${a.u}`).join('');S.v=3}
-if(S.v<4){const have=new Set(apps().map(a=>host(a.u)));
+if(S.v<4){const have=new Set(stored().map(a=>host(a.u)));
  S.apps+=KNOWN.filter(a=>a.c==='Payments'&&!have.has(a.h)).map(a=>`\n${a.c}|${a.n}|${a.u}`).join('');S.v=4}
-if(S.v<5){const have=new Set(apps().map(a=>host(a.u))),add='google.com play.google.com viki.com iq.com webtoons.com jiomart.com excel.cloud.microsoft word.cloud.microsoft'.split(' ');
+if(S.v<5){const have=new Set(stored().map(a=>host(a.u))),add='google.com play.google.com viki.com iq.com webtoons.com jiomart.com excel.cloud.microsoft word.cloud.microsoft'.split(' ');
  S.apps+=KNOWN.filter(a=>add.includes(a.h)&&!have.has(a.h)).map(a=>`\n${a.c}|${a.n}|${a.u}`).join('');S.v=5}
 let appq='';
 const az=(a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'});
-function appEditor(){const have=new Set(apps().map(a=>host(a.u)));
+function appEditor(){if(window.NebulaNative?.apps)return `<div id="appBox"><p>Apps are the ones installed on this phone. Add them to Favorites above or with ☆ in the Apps menu.</p></div>`;
+ const have=new Set(apps().map(a=>host(a.u)));
  const list=[...KNOWN,...apps().filter(a=>!known(a.u)).map(a=>({...a,own:true}))].sort((a,b)=>az(a.n,b.n));
  return `<div id="appBox"><p>Apps (${list.length}, A to Z)</p><input type="search" id="appQ" value="${esc(appq)}" placeholder="Search apps or categories" aria-label="Search apps">
  <div class="applist">${list.map(a=>`<div class="arow" data-find="${esc((a.n+' '+a.c).toLowerCase())}" ${(a.n+' '+a.c).toLowerCase().includes(appq)?'':'hidden'}>${logo(a)}<span>${esc(a.n)}<small>${esc(a.c)}</small></span>${a.own?`<button data-appx="${esc(a.u)}" aria-label="Remove ${esc(a.n)}">×</button>`:`<input type="checkbox" data-app="${a.h}" aria-label="${esc(a.n)}" ${have.has(a.h)?'checked':''}>`}</div>`).join('')}</div>
@@ -127,14 +134,14 @@ play:'M4 5h16v14H4zM10 9l5 3-5 3z',music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3
 const PICK={chat:'web.whatsapp.com chat.google.com messages.google.com discord.com signal.org',send:'web.telegram.org',camera:'instagram.com snapchat.com',people:'facebook.com x.com reddit.com linkedin.com teams.microsoft.com',spark:'chatgpt.com claude.ai gemini.google.com perplexity.ai copilot.microsoft.com',mail:'mail.google.com outlook.live.com',folder:'drive.google.com',doc:'docs.google.com keep.google.com word.cloud.microsoft',grid:'sheets.google.com excel.cloud.microsoft',calendar:'calendar.google.com',video:'meet.google.com zoom.us',pin:'maps.google.com pinterest.com',image:'photos.google.com',play:'youtube.com netflix.com primevideo.com hotstar.com',music:'music.youtube.com open.spotify.com',wallet:'pay.google.com phonepe.com paytm.com',food:'swiggy.com zomato.com',car:'uber.com olacabs.com irctc.co.in',globe:'translate.google.com'};
 const BY={AI:'spark',Social:'people',Google:'globe',Entertainment:'play',Shopping:'bag',Payments:'wallet','Food and travel':'car',Work:'case',Development:'code',Utilities:'globe',Career:'case',Education:'book',News:'doc'};
 const HUE={Utilities:200,AI:265,Social:330,Google:215,Entertainment:8,Shopping:35,Payments:155,'Food and travel':22,Work:195,Development:235,Career:50,Education:175};
-const logo=a=>`<i>${esc(a.n[0])}<img src="https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host(a.u))}" alt="" loading="lazy" onerror="this.remove()"></i>`;
+const logo=a=>`<i>${esc(a.n[0])}<img src="${a.u.startsWith(APP)?esc(a.u):'https://www.google.com/s2/favicons?sz=64&domain='+encodeURIComponent(host(a.u))}" alt="" loading="lazy" onerror="this.remove()"></i>`;
 const tile=(art,hue,text='')=>`<i class="neb" style="--h:${hue}">${art?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ART[art]}"/></svg>`:esc(text)}</i>`;
 function mark(a){const h=host(a.u),c=a.c||known(a.u)?.c||apps().find(x=>x.u===a.u)?.c;
  const art=Object.keys(PICK).find(k=>PICK[k].split(' ').includes(h))||BY[c];return tile(art,HUE[c]??220,(a.n||'?')[0])}
 const link=a=>`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}" title="${esc(a.n)}">${logo(a)}${esc(a.n)}<button class="fav" data-f="${esc(a.u)}" aria-label="Toggle favorite">${S.fav.includes(a.u)?'★':'☆'}</button></a>`;
 // Phone-only apps: never listed on desktop, never saved into S.apps.
 // Android ones open through Nebula Launcher by package name. store:true falls back to Play Store.
-const PHONE=OS==='desktop'?[]:[
+const PHONE=OS==='desktop'||window.NebulaNative?.apps?[]:[
  {id:'share',n:'Share Nebula',art:'send'},
  {id:'camera',n:'Camera',art:'camera',p:'com.sec.android.app.camera'},
  {id:'gallery',n:'Gallery',art:'image',p:'com.sec.android.gallery3d'},
@@ -226,7 +233,7 @@ function render(){syncFav();for(const k of['d','m'])S[k]=S[k].filter(w=>W[w.id])
  const html=Object.entries(zones).map(([z,l])=>[z,l.map(card).join('')]),all=JSON.stringify(html);
  if(all!==gridHtml){const f=window.noteFocus?.();gridHtml=all;for(const[z,h]of html)$(z==='grid'?'#grid':'#z'+z[0].toUpperCase()+z.slice(1)).innerHTML=h;window.paintSys?.();window.noteMount?.(f)}
  fpMount();window.pack?.();
- window.fxSync?.();tick()}
+ window.miniSync?.();window.fxSync?.();tick()}
 function tick(){const n=new Date(),set=(s,v)=>{const e=$(s);if(e&&e.textContent!==String(v))e.textContent=v};
  set('#hello',(h=>h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night')(n.getHours())+(S.name.trim()?', '+S.name.trim():''));quote(n);
  set('#time',n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:S.h12}));set('#date',n.toLocaleDateString([],{dateStyle:'full'}));
@@ -375,7 +382,7 @@ document.documentElement.addEventListener('pointerleave',flat);
 const GLYPH={call:['Phone','M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'],sms:['Messages','M4 5h16v11H8l-4 4z'],chat:['Chat','M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5M8 11h8M8 14h5']};
 const SITES={wa:['WhatsApp','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','https://web.telegram.org']};
 function dockPos(){return S.dockPos||(S.navtop?'top':'bottom')}
-function choices(){return [...Object.entries({...GLYPH,...SITES}).filter(([id])=>!phoneOnly(id)).map(([id,v])=>[id,v[0]]),...apps().filter(a=>!a.u.includes('web.whatsapp')).map(a=>[a.u,a.n])].sort((a,b)=>az(a[1],b[1]))}
+function choices(){return [...Object.entries({...GLYPH,...(window.NebulaNative?.apps?{}:SITES)}).filter(([id])=>!phoneOnly(id)).map(([id,v])=>[id,v[0]]),...apps().filter(a=>!a.u.includes('web.whatsapp')).map(a=>[a.u,a.n])].sort((a,b)=>az(a[1],b[1]))}
 function dockItem(id){if(phoneOnly(id))return '';const g=GLYPH[id];
  if(g)return `<button type="button" data-open="${id}" aria-label="${g[0]}" title="${g[0]}">${tile({call:'phone',sms:'note',chat:'chat'}[id],{call:150,sms:215,chat:265}[id])}<span>${g[0]}</span></button>`;
  if(SITES[id]){const[n,u]=SITES[id];return `<button type="button" data-open="${id}" aria-label="${n}">${mark({n,u})}<span>${n}</span></button>`}
@@ -422,6 +429,7 @@ document.addEventListener('fullscreenchange',()=>$('#bFull').textContent=documen
 document.addEventListener('input',e=>{if(e.target.id==='q'&&e.target.value==='!'){e.target.value='';palette()}});
 const CHATS={wa:['WhatsApp','https://web.whatsapp.com'],gchat:['Google Chat','https://chat.google.com'],tg:['Telegram','https://web.telegram.org'],gm:['Google Messages','https://messages.google.com/web']};
 document.addEventListener('click',e=>{const k=e.target.closest('[data-open]')?.dataset.open;if(!k)return;
+ if(k==='sms'&&OS==='android'&&S.launcher&&!window.NebulaNative)return location.assign(intent('msg=1',location.origin+'/?launcher=missing'));
  if(k==='call'||k==='sms')return location.assign(k==='call'?'tel:':'sms:');
  const c=CHATS[k==='chat'?S.chat:k]||CHATS.wa;launch(c[1])});
 let sugN=0,sugI=-1;
@@ -470,7 +478,7 @@ const make=()=>({x:R(),y:R(),z:.25+R()*.75,p:R()*7});
 const V=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],E=[[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[2,5],[3,4],[3,5]];
 function solid(cx,cy,r,a,col){const pt=V.map(([x,y,z])=>{let X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a),Y=y*Math.cos(a*.6)-Z*Math.sin(a*.6);Z=y*Math.sin(a*.6)+Z*Math.cos(a*.6);const k=3/(3+Z);return[cx+X*r*k,cy+Y*r*k]});
  g.strokeStyle=col;g.lineWidth=1.2;g.beginPath();for(const[i,j]of E){g.moveTo(...pt[i]);g.lineTo(...pt[j])}g.stroke()}
-const off=()=>S.fx==='off'||S.still||calm.matches||document.hidden;
+const off=()=>S.mode==='minimal'||S.fx==='off'||S.still||calm.matches||document.hidden;
 function frame(t){raf=0;if(off()){g.clearRect(0,0,w,h);return}raf=requestAnimationFrame(frame);if(t-last<(LITE?40:31))return;const began=performance.now();const dt=Math.min(3,(t-last)/16.7);last=t;
  let m=S.fx==='auto'?sky.k==='clear'&&!sky.day?'stars':sky.k:S.fx;
  g.clearRect(0,0,w,h);
@@ -724,3 +732,62 @@ addEventListener('online',()=>openNotes().forEach(queue));
 window.fbNote=()=>fb('switch');
 body.notes=()=>'<div id="notes"></div>';
 paintNotes();gridHtml='';render();openNotes().forEach(queue);
+// ---- From Homelauncher Nebula: minimal mode, analog clock, recent/frequent apps ----
+const MINI={clock:'Clock',analog:'Analog clock',date:'Date',search:'Search bar',list:'App list',icons:'App icons'};
+const mini=()=>({bg:'black',clock:true,analog:true,date:true,search:true,list:true,icons:false,show:'fav',...S.mini});
+const miniBox=Object.assign(document.createElement('section'),{id:'mini',hidden:true});$('#search').after(miniBox);
+function analog(n){const h=(n.getHours()%12+n.getMinutes()/60)*30,m=n.getMinutes()*6,line=(a,len,w)=>`<line x1="50" y1="50" x2="50" y2="${50-len}" stroke-width="${w}" transform="rotate(${a} 50 50)"/>`;
+ return `<svg class="aclock" viewBox="0 0 100 100" role="img" aria-label="${n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:S.h12})}"><circle cx="50" cy="50" r="46"/>${Array.from({length:12},(_,i)=>`<line x1="50" y1="6" x2="50" y2="${i%3?9:12}" transform="rotate(${i*30} 50 50)"/>`).join('')}${line(h,24,3.5)}${line(m,36,2)}<circle class="pin" cx="50" cy="50" r="2.5"/></svg>`}
+function miniApps(){const a=apps(),how=mini().show,u=S.used||{};
+ if(how==='fav')return S.fav.map(x=>a.find(y=>y.u===x)).filter(Boolean);
+ const all=[...a].sort((x,y)=>az(x.n,y.n));if(how==='all')return all;
+ const k=how==='recent'?'t':'n';return all.filter(x=>u[x.u]).sort((x,y)=>u[y.u][k]-u[x.u][k]).slice(0,12)}
+let miniHtml='',clockKey='';
+function miniClock(){const n=new Date(),c=mini(),min=S.mode==='minimal',key=[min,S.clockStyle,S.h12,c.clock,c.analog,c.date,n.getHours(),n.getMinutes()].join();
+ const face=$('#time');
+ if(face&&S.clockStyle==='analog'){if(face.dataset.k!==key){face.dataset.k=key;face.innerHTML=analog(n)}}
+ else if(face&&face.dataset.k){delete face.dataset.k;face.textContent=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:S.h12})}
+ const t=$('#mclock');if(!t||key===clockKey&&t.childNodes.length)return;clockKey=key;
+ t.innerHTML=(c.clock?c.analog?analog(n):`<p class="mtime">${n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:S.h12})}</p>`:'')+(c.date?`<p>${n.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}</p>`:'')}
+window.miniSync=()=>{const min=S.mode==='minimal',c=mini(),r=document.documentElement;
+ r.dataset.mode=min?'minimal':'';r.dataset.bg=min?c.bg:'';r.dataset.nosearch=min&&!c.search?'1':'';
+ if(min&&c.bg!=='theme'){r.classList.toggle('light',c.bg==='white')}
+ document.querySelector('meta[name=theme-color]').content=min?(c.bg==='white'?'#ffffff':c.bg==='black'?'#000000':'#0c1030'):'#0c1030';
+ miniBox.hidden=!min;if(!min){miniHtml='';return}
+ const l=c.list?miniApps():[];
+ const html=`<div id="mclock"></div><nav class="mlist${c.icons?' grid':''}" aria-label="Apps">${l.map(a=>`<a href="${esc(safe(a.u))}" data-u="${esc(a.u)}">${c.icons?logo(a):''}<span>${esc(a.n)}</span></a>`).join('')||(c.list?'<p>Star apps in the Apps menu, or choose another list in Settings.</p>':'')}</nav>`;
+ if(html!==miniHtml){miniBox.innerHTML=miniHtml=html;clockKey=''}miniClock()};
+setInterval(miniClock,1000);
+function modeEditor(){const c=mini(),pick=(k,label,v,opts)=>`<label>${label} <select data-mode="${k}">${opts.map(([o,t])=>`<option value="${o}" ${v===o?'selected':''}>${t}</option>`).join('')}</select></label>`;
+ return `<div id="modeBox">${pick('mode','Mode',S.mode||'full',[['full','Full Nebula'],['minimal','Minimal']])}${pick('clockStyle','Dashboard clock',S.clockStyle||'digital',[['digital','Digital'],['analog','Analog']])}
+ <p>Minimal mode</p>${pick('bg','Background',c.bg,[['black','Pure black'],['white','Pure white'],['theme','Current theme']])}${pick('show','App list shows',c.show,[['fav','Favorites'],['all','All apps, A to Z'],['recent','Recently used'],['count','Frequently used']])}
+ ${Object.entries(MINI).map(([k,t])=>`<label><input type="checkbox" data-mode="${k}" ${c[k]?'checked':''}> ${t}</label>`).join('')}
+ <button type="button" id="clrUse">Clear usage history</button></div>`}
+document.addEventListener('change',e=>{const k=e.target.dataset.mode;if(!k)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;
+ if(k==='mode'||k==='clockStyle')S[k]=v;else S.mini={...mini(),[k]:v};redraw()});
+document.addEventListener('click',e=>{if(e.target.id==='clrUse'){S.used={};redraw()}});
+// settings() is extended rather than rewritten: the new block joins the General tab
+const openSettings=settings;
+settings=function(){openSettings();$('#set .tabs').insertAdjacentHTML('afterend',modeEditor());$('#modeBox').dataset.g='General';show_tab()};
+
+// ---- Add your own website, app or shortcut ----
+if(!window.NebulaNative?.apps){
+ const dlg=Object.assign(document.createElement('dialog'),{id:'addDlg'});dlg.setAttribute('aria-label','Add an app');document.body.append(dlg);
+ const plus=Object.assign(document.createElement('button'),{type:'button',id:'bAdd',textContent:'Add app',title:'Add a website, app or shortcut'});$('#bSet').before(plus);
+ const clean=v=>v.replace(/[<>&"'|\n\r]/g,'').trim().slice(0,40);
+ plus.addEventListener('click',()=>{const cats=[...new Set([...apps().map(a=>a.c),...S.panels])].sort(az);
+  dlg.innerHTML=`<form id="addF"><h2>Add app</h2><label>Name <input name="n" maxlength="40" required></label><label>Web address <input name="u" inputmode="url" placeholder="example.com" autocapitalize="none" required></label>
+  <label>Category <select name="c">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}<option value="">New category…</option></select></label>
+  <label hidden>New category <input name="nc" maxlength="30"></label><label><input type="checkbox" name="fav" checked> Also add to Favorites, in this category</label>
+  <p class="hint" role="alert"></p><button>Add</button> <button type="button" data-cancel>Cancel</button></form>`;
+  const f=dlg.firstChild,sync=()=>{const isNew=!f.c.value;f.nc.parentElement.hidden=!isNew;f.nc.required=isNew};f.c.addEventListener('change',sync);sync();dlg.showModal()});
+ dlg.addEventListener('click',e=>{if('cancel'in e.target.dataset)dlg.close()});
+ dlg.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const f=e.target,err=t=>f.querySelector('.hint').textContent=t;
+  const name=clean(f.n.value),cat=clean(f.c.value||f.nc.value);let url;
+  try{const x=new URL(safe(f.u.value.trim()));if(!x.hostname.includes('.')||x.username)throw 0;url=x.href.replace(/\|/g,'%7C')}catch{return err('Enter a valid web address.')}
+  if(!name||!cat)return err('Enter a name and a category.');
+  if(apps().some(a=>a.u===url))return err('That address is already added.');
+  addApp(cat,name,url);
+  if(f.fav.checked){S.fav=[...S.fav,url];const g=cleanG(cat);S.favGroup={...S.favGroup,[url]:g}}
+  dlg.close();save();render()})}
+render();

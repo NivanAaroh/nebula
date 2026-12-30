@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neb-v13';
+const CACHE_NAME = 'neb-v15';
 
 const FILES = [
   './',
