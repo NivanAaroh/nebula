@@ -1,5 +1,6 @@
 // Put this and settings.gradle in android/, then open that folder in Android Studio
-plugins { id 'com.android.application' version '8.13.0' }
+// Only change: plugin 8.13.0 -> 9.4.1, because 8.13.0 fails on Gradle 9.6+. AGP 9.4 needs Gradle 9.6.0 or later.
+plugins { id 'com.android.application' version '9.4.1' }
 android {
     namespace 'app.nebula'
     compileSdk 36
